@@ -3729,7 +3729,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
     </button>
   </div>
 
-  <script src="./js/main.js?v=24"></script>
+  <script src="./js/main.js?v=25"></script>
   <script>
     
     function setUpgradePeriod(mode) {

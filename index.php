@@ -836,6 +836,6 @@ $livesCount = (int)$db->query("SELECT COUNT(*) FROM lives")->fetchColumn();
   </footer>
 
   <!-- JavaScript -->
-  <script src="./js/main.js?v=10"></script>
+  <script src="./js/main.js?v=25"></script>
 </body>
 </html>

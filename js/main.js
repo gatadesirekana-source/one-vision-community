@@ -4820,7 +4820,6 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
     post.replies.push(newReply);
     openReplyThreads.add(postId);
     renderSalonPosts(activeChannelKey, false);
-    showToast("💬 Votre réponse a été publiée !");
   }
 
   // Compositeur de message intégré en bas du salon actif
@@ -4862,7 +4861,6 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       const sep = inlineSalonPostInput.value && !inlineSalonPostInput.value.endsWith(' ') ? ' ' : '';
       inlineSalonPostInput.value += sep + trimmed;
       inlineSalonPostInput.focus();
-      showToast("🔗 Lien ajouté dans votre message !");
     });
   }
 
@@ -4911,7 +4909,6 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
         attachedSalonImageDataUrl = evt.target.result;
         if (attachedImageElement) attachedImageElement.src = attachedSalonImageDataUrl;
         if (salonImageAttachmentPreview) salonImageAttachmentPreview.style.display = 'flex';
-        showToast("🖼️ Image ajoutée à votre message !");
       };
       reader.readAsDataURL(file);
     });
@@ -4923,7 +4920,6 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       attachedSalonImageDataUrl = null;
       if (salonImageFileInput) salonImageFileInput.value = '';
       if (salonImageAttachmentPreview) salonImageAttachmentPreview.style.display = 'none';
-      showToast("Image retirée du compositeur.");
     });
   }
 
@@ -4988,7 +4984,6 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       if (salonImageAttachmentPreview) salonImageAttachmentPreview.style.display = 'none';
       if (salonQuotePreviewBox) salonQuotePreviewBox.style.display = 'none';
       if (salonEmojiPicker) salonEmojiPicker.style.display = 'none';
-      showToast(`🎉 Message publié dans le salon #${activeChannelKey} !`);
     });
   }
 
@@ -5513,7 +5508,6 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
 
       renderDmConversation(currentDmRecipient);
       dmMessageInput.value = '';
-      showToast(`📨 Message envoyé à ${currentDmRecipient} !`);
 
       // 2. Afficher l'indicateur de frappe
       setTimeout(() => {
@@ -5547,7 +5541,6 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
         });
 
         renderDmConversation(currentDmRecipient);
-        showToast(`📩 Nouveau message reçu de ${currentDmRecipient} !`);
       }, 2200);
     });
   }
@@ -6852,49 +6845,9 @@ function hideToast() {
 }
 
 function showToast(message) {
-  let toast = document.getElementById('communityToast');
-  if (!toast) {
-    toast = document.createElement('div');
-    toast.id = 'communityToast';
-    toast.className = 'toast';
-    document.body.appendChild(toast);
-  }
-
-  // Nettoyage des éventuels émojis pour garantir un rendu 100% SVG
-  const cleanMessage = String(message)
-    .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '')
-    .trim();
-
-  const isErrorOrWarn = /erreur|invalide|ne correspondent pas|pas correspondent|supprim|attention|interdit|non|échou/i.test(message);
-
-  let iconSvg = '';
-  if (isErrorOrWarn) {
-    iconSvg = `
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
-    `;
-  } else {
-    iconSvg = `
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-      </svg>
-    `;
-  }
-
-  toast.innerHTML = `
-    ${iconSvg}
-    <span>${cleanMessage}</span>
-  `;
-
-  toast.classList.add('show');
-  if (window.toastTimeout) clearTimeout(window.toastTimeout);
-  window.toastTimeout = setTimeout(() => {
-    toast.classList.remove('show');
-  }, 4500);
+  // Pop-up toast flottant désactivé sur toutes les sections (mobile et desktop)
+  hideToast();
+  return;
 }
 
 /* ==========================================================================

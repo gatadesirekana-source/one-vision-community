@@ -468,6 +468,6 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
   <!-- JavaScript -->
-  <script src="./js/main.js?v=10"></script>
+  <script src="./js/main.js?v=25"></script>
 </body>
 </html>
