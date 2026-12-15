@@ -568,7 +568,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=22">
+  <link rel="stylesheet" href="./css/style.css?v=25">
   <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token()) ?>">
   <script>
     window.IS_LIVE_HOST = <?= $isLiveHost ? 'true' : 'false' ?>;
@@ -736,6 +736,68 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
           <span class="logo-sub">Community</span>
         </div>
       </a>
+
+      <!-- Menu déroulant de navigation mobile (remplace le logo sur téléphone) -->
+      <div class="mobile-nav-dropdown-wrapper" id="mobileNavDropdownWrapper">
+        <button type="button" class="mobile-nav-trigger" id="mobileNavMenuTrigger" aria-expanded="false" aria-haspopup="true" aria-label="Ouvrir le menu de navigation">
+          <svg class="mobile-nav-trigger-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span class="mobile-nav-trigger-label" id="mobileNavCurrentLabel">Salons d'Échange</span>
+          <svg class="mobile-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <div class="mobile-nav-dropdown-menu" id="mobileNavDropdownMenu" style="display:none;" role="menu">
+          <button type="button" class="mobile-nav-dropdown-item active" data-mobile-tab="tab-salons" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Salons d'Échange</span>
+          </button>
+
+          <button type="button" class="mobile-nav-dropdown-item" data-mobile-tab="tab-ressources" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>Modèles et Outils</span>
+          </button>
+
+          <button type="button" class="mobile-nav-dropdown-item" data-mobile-tab="tab-reseau" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Membres et Réseau</span>
+          </button>
+
+          <button type="button" class="mobile-nav-dropdown-item" data-mobile-tab="tab-formation" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+            <span>Ressources vidéo</span>
+          </button>
+
+          <div class="mobile-nav-dropdown-divider"></div>
+
+          <a href="abonnements.php" class="mobile-nav-dropdown-item" role="menuitem" style="text-decoration:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+              <line x1="1" y1="10" x2="23" y2="10"></line>
+            </svg>
+            <span>Mon Abonnement</span>
+          </a>
+        </div>
+      </div>
     </div>
 
     <div class="dash-topbar-right">
@@ -2119,8 +2181,26 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
            PAGE DÉDIÉE 2 : PARAMÈTRES DU COMPTE
            ====================================================================== -->
       <section id="tab-parametres" class="dash-tab-content dash-account-page">
-        <!-- Navigation horizontale des 5 rubriques des Paramètres du compte -->
-        <div class="settings-tabs-nav" id="settingsTabsNav" role="tablist" aria-label="Rubriques des paramètres du compte">
+        <!-- Navigation des 5 rubriques des Paramètres du compte (menu déroulant sur mobile) -->
+        <div class="settings-tabs-dropdown-wrap" id="settingsTabsDropdownWrap">
+          <button type="button" class="mobile-settings-trigger" id="mobileSettingsMenuTrigger" aria-expanded="false" aria-haspopup="true">
+            <span class="mobile-settings-trigger-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="4" y1="21" x2="4" y2="14"></line>
+                <line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line>
+                <line x1="20" y1="12" x2="20" y2="3"></line>
+              </svg>
+              <span id="mobileSettingsMenuLabel">Photo et Bannière</span>
+            </span>
+            <svg class="mobile-settings-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <div class="settings-tabs-nav" id="settingsTabsNav" role="tablist" aria-label="Rubriques des paramètres du compte">
           <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-settings-pane="pane-photo">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
@@ -2160,6 +2240,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
             </svg>
             <span>Résilier et Supprimer</span>
           </button>
+          </div>
         </div>
 
         <form id="accountSettingsForm" method="POST" action="dashboard.php" class="settings-form-wrapper">
@@ -3648,7 +3729,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
     </button>
   </div>
 
-  <script src="./js/main.js?v=22"></script>
+  <script src="./js/main.js?v=24"></script>
   <script>
     
     function setUpgradePeriod(mode) {

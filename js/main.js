@@ -3201,6 +3201,45 @@ function initDashboard() {
     });
   }
 
+  // Menu déroulant de navigation mobile (en haut à gauche sur mobile)
+  const mobileNavTrigger = document.getElementById('mobileNavMenuTrigger');
+  const mobileNavMenu = document.getElementById('mobileNavDropdownMenu');
+  const mobileNavCurrentLabel = document.getElementById('mobileNavCurrentLabel');
+  const mobileNavTabLabels = {
+    'tab-salons': "Salons d'Échange",
+    'tab-ressources': 'Modèles et Outils',
+    'tab-reseau': 'Membres et Réseau',
+    'tab-formation': 'Ressources vidéo',
+    'tab-compte': 'Mon Abonnement',
+    'tab-parametres': 'Paramètres',
+    'tab-profil-membre': 'Profil Membre',
+    'tab-contact': 'Nous contacter'
+  };
+
+  if (mobileNavTrigger && mobileNavMenu) {
+    mobileNavTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isVisible = mobileNavMenu.style.display === 'block';
+      closeAllDashDropdowns();
+      if (!isVisible) {
+        mobileNavMenu.style.display = 'block';
+        mobileNavTrigger.setAttribute('aria-expanded', 'true');
+        mobileNavTrigger.classList.add('is-open');
+      }
+    });
+
+    mobileNavMenu.querySelectorAll('[data-mobile-tab]').forEach(item => {
+      item.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetTab = item.getAttribute('data-mobile-tab');
+        closeAllDashDropdowns();
+        if (targetTab) {
+          enterDashboardMode(targetTab);
+        }
+      });
+    });
+  }
+
   if (userDropdownTrigger && userDropdownMenu) {
     userDropdownTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -3218,10 +3257,19 @@ function initDashboard() {
     if (notifBellBtn) notifBellBtn.setAttribute('aria-expanded', 'false');
     if (userDropdownMenu) userDropdownMenu.style.display = 'none';
     if (userDropdownTrigger) userDropdownTrigger.setAttribute('aria-expanded', 'false');
+    if (mobileNavMenu) mobileNavMenu.style.display = 'none';
+    if (mobileNavTrigger) {
+      mobileNavTrigger.setAttribute('aria-expanded', 'false');
+      mobileNavTrigger.classList.remove('is-open');
+    }
   }
 
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.dash-notif-wrapper') && !e.target.closest('.dash-user-dropdown-wrapper')) {
+    if (
+      !e.target.closest('.dash-notif-wrapper') &&
+      !e.target.closest('.dash-user-dropdown-wrapper') &&
+      !e.target.closest('.mobile-nav-dropdown-wrapper')
+    ) {
       closeAllDashDropdowns();
     }
   });
@@ -3381,6 +3429,15 @@ function initDashboard() {
     navTabs.forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-dash-tab') === targetId);
     });
+
+    if (mobileNavMenu) {
+      mobileNavMenu.querySelectorAll('[data-mobile-tab]').forEach(item => {
+        item.classList.toggle('active', item.getAttribute('data-mobile-tab') === targetId);
+      });
+    }
+    if (mobileNavCurrentLabel && mobileNavTabLabels[targetId]) {
+      mobileNavCurrentLabel.textContent = mobileNavTabLabels[targetId];
+    }
 
     const allTabs = document.querySelectorAll('.dash-tab-content');
     allTabs.forEach(content => {
@@ -8498,7 +8555,34 @@ function initSettingsSubTabs() {
   const panes = settingsSection.querySelectorAll('.settings-pane[data-settings-pane-content]');
   const formActionsBar = document.getElementById('settingsFormActionsBar');
   const settingsForm = document.getElementById('accountSettingsForm');
+  const mobileSettingsTrigger = document.getElementById('mobileSettingsMenuTrigger');
+  const mobileSettingsLabel = document.getElementById('mobileSettingsMenuLabel');
+  const settingsDropdownWrap = document.getElementById('settingsTabsDropdownWrap');
   const formPanes = ['pane-photo', 'pane-infos', 'pane-securite'];
+
+  function closeMobileSettingsDropdown() {
+    tabsNav.classList.remove('is-open');
+    if (mobileSettingsTrigger) {
+      mobileSettingsTrigger.setAttribute('aria-expanded', 'false');
+      mobileSettingsTrigger.classList.remove('is-open');
+    }
+  }
+
+  if (mobileSettingsTrigger) {
+    mobileSettingsTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !tabsNav.classList.contains('is-open');
+      tabsNav.classList.toggle('is-open', willOpen);
+      mobileSettingsTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      mobileSettingsTrigger.classList.toggle('is-open', willOpen);
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (settingsDropdownWrap && !e.target.closest('#settingsTabsDropdownWrap')) {
+      closeMobileSettingsDropdown();
+    }
+  });
 
   function activateSettingsPane(paneId) {
     hideToast();
@@ -8506,6 +8590,10 @@ function initSettingsSubTabs() {
       const isMatch = btn.getAttribute('data-settings-pane') === paneId;
       btn.classList.toggle('active', isMatch);
       btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      if (isMatch && mobileSettingsLabel) {
+        const spanEl = btn.querySelector('span');
+        if (spanEl) mobileSettingsLabel.textContent = spanEl.textContent.trim();
+      }
     });
 
     panes.forEach(pane => {
@@ -8516,6 +8604,8 @@ function initSettingsSubTabs() {
     if (formActionsBar) {
       formActionsBar.style.display = formPanes.includes(paneId) ? '' : 'none';
     }
+
+    closeMobileSettingsDropdown();
   }
 
   tabsNav.addEventListener('click', (e) => {

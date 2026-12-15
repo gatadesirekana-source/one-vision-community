@@ -177,11 +177,11 @@ require_once __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
     <!-- En-tête de présentation -->
-    <div style="text-align: center; max-width: 680px; margin: 0 auto 1.75rem auto;">
-      <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin: 0 0 0.4rem 0; letter-spacing: -0.025em;">
+    <div class="sub-choice-hero" style="text-align: center; max-width: 680px; margin: 0 auto 1.75rem auto;">
+      <h1 class="sub-choice-title" style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin: 0 0 0.4rem 0; letter-spacing: -0.025em;">
         Formule d'adhésion unique
       </h1>
-      <p style="font-size: 0.95rem; color: #64748b; line-height: 1.5; margin: 0;">
+      <p class="sub-choice-subtitle" style="font-size: 0.95rem; color: #64748b; line-height: 1.5; margin: 0;">
         Un seul tarif accessible à tous : 9 €/mois pour accéder à la communauté, aux salons d'échange, aux modèles et outils et aux ressources vidéo.
       </p>
 
@@ -192,7 +192,7 @@ require_once __DIR__ . '/includes/header.php';
         </button>
         <button type="button" class="period-btn" id="btnPeriodYearly" onclick="switchPeriod('annuel')" style="padding:0.45rem 1.15rem; border-radius:40px; font-weight:700; font-size:0.88rem; border:none; cursor:pointer; background:transparent; color:#64748b; transition:all 0.2s; display:inline-flex; align-items:center; gap:0.4rem;">
           <span>Annuel</span>
-          <span style="background:#dcfce7; color:#15803d; font-size:0.72rem; font-weight:800; padding:0.15rem 0.45rem; border-radius:16px;">
+          <span class="period-offer-badge" style="background:#dcfce7; color:#15803d; font-size:0.72rem; font-weight:800; padding:0.15rem 0.45rem; border-radius:16px;">
             2 mois offerts
           </span>
         </button>
@@ -207,38 +207,38 @@ require_once __DIR__ . '/includes/header.php';
       $cardMembre = function() use ($membrePlan) {
         if (!$membrePlan) return;
         ?>
-        <div class="pricing-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:18px; padding:1.75rem 1.6rem; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.04); position:relative;">
+        <div class="pricing-card sub-plan-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:18px; padding:1.75rem 1.6rem; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(0,0,0,0.04); position:relative;">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-              <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#2563eb; background:#eff6ff; padding:0.25rem 0.65rem; border-radius:6px;">
+            <div class="sub-plan-badge-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+              <span class="sub-plan-badge" style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#2563eb; background:#eff6ff; padding:0.25rem 0.65rem; border-radius:6px;">
                 Formule Membre
               </span>
             </div>
 
-            <h3 style="font-size:1.35rem; font-weight:800; color:#0f172a; margin:0 0 0.35rem 0;">
+            <h3 class="sub-plan-name" style="font-size:1.35rem; font-weight:800; color:#0f172a; margin:0 0 0.35rem 0;">
               <?= htmlspecialchars($membrePlan['nom']) ?>
             </h3>
-            <p style="font-size:0.88rem; color:#64748b; margin:0 0 1.15rem 0; line-height:1.45; font-weight:500;">
+            <p class="sub-plan-desc" style="font-size:0.88rem; color:#64748b; margin:0 0 1.15rem 0; line-height:1.45; font-weight:500;">
               Rejoignez la communauté, apprenez et connectez-vous
             </p>
 
             <!-- Bloc Prix Dynamique Membre -->
-            <div style="margin-bottom:1.15rem; padding-bottom:1.15rem; border-bottom:1px solid #f1f5f9;">
+            <div class="sub-plan-price-wrap" style="margin-bottom:1.15rem; padding-bottom:1.15rem; border-bottom:1px solid #f1f5f9;">
               <!-- Affichage Mensuel -->
               <div class="price-box-monthly" style="display:block;">
-                <span style="font-size:2.25rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">
+                <span class="sub-plan-price-num" style="font-size:2.25rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">
                   <?= number_format((float)$membrePlan['prix_mensuel'], 0) ?> €
                 </span>
-                <span style="font-size:0.88rem; color:#64748b; font-weight:600;">/ mois</span>
-                <div style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem;">Sans engagement de durée</div>
+                <span class="sub-plan-price-unit" style="font-size:0.88rem; color:#64748b; font-weight:600;">/ mois</span>
+                <div class="sub-plan-price-note" style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem;">Sans engagement de durée</div>
               </div>
               <!-- Affichage Annuel -->
               <div class="price-box-yearly" style="display:none;">
                 <div style="display:flex; align-items:baseline; gap:0.35rem;">
-                  <span style="font-size:2.25rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">
+                  <span class="sub-plan-price-num" style="font-size:2.25rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">
                     <?= number_format((float)$membrePlan['prix_annuel'], 0) ?> €
                   </span>
-                  <span style="font-size:0.88rem; color:#64748b; font-weight:600;">/ an</span>
+                  <span class="sub-plan-price-unit" style="font-size:0.88rem; color:#64748b; font-weight:600;">/ an</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.3rem; flex-wrap:wrap;">
                   <span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:0.74rem; padding:0.18rem 0.45rem; border-radius:6px;">
@@ -252,11 +252,11 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Liste des Avantages Membre (Section 2 et 5) -->
-            <div style="margin-bottom:1.5rem;">
-              <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#475569; margin-bottom:0.75rem;">
+            <div class="sub-plan-benefits" style="margin-bottom:1.5rem;">
+              <div class="sub-plan-benefits-title" style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#475569; margin-bottom:0.75rem;">
                 Ce qui est inclus :
               </div>
-              <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:0.55rem; font-size:0.86rem; color:#334155;">
+              <ul class="sub-plan-benefits-list" style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:0.55rem; font-size:0.86rem; color:#334155;">
                 <li style="display:flex; align-items:flex-start; gap:0.55rem; line-height:1.4;">
                   <span style="color:#2563eb; font-weight:900; font-size:0.95rem; line-height:1;">✓</span>
                   <span>Accès à la communauté</span>
@@ -286,7 +286,7 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="plan_code" value="membre">
             <input type="hidden" name="periodicite" class="input-form-period" value="mensuel">
             
-            <button type="submit" class="btn btn-secondary" style="width:100%; padding:0.75rem 1rem; font-size:0.92rem; font-weight:700; border-radius:10px; border:1.5px solid #cbd5e1; justify-content:center; display:flex; align-items:center; gap:0.45rem; cursor:pointer;">
+            <button type="submit" class="btn btn-secondary sub-plan-cta-btn" style="width:100%; padding:0.75rem 1rem; font-size:0.92rem; font-weight:700; border-radius:10px; border:1.5px solid #cbd5e1; justify-content:center; display:flex; align-items:center; gap:0.45rem; cursor:pointer;">
               <span>Rejoindre en Formule Membre</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
@@ -406,21 +406,21 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Garanties et engagement de confiance -->
-    <div style="max-width: 860px; margin: 0 auto; padding: 2rem; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; text-align: center;">
-      <div>
-        <div style="font-size: 1.8rem; margin-bottom: 0.35rem;">🔒</div>
-        <strong style="color: #0f172a; font-size: 0.95rem; display: block; margin-bottom: 0.2rem;">Sans engagement</strong>
-        <span style="font-size: 0.82rem; color: #64748b;">Résiliez en un clic à tout moment depuis votre profil.</span>
+    <div class="sub-reassurance-card" style="max-width: 860px; margin: 0 auto; padding: 2rem; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; text-align: center;">
+      <div class="sub-reassurance-item">
+        <div class="sub-reassurance-icon" style="font-size: 1.8rem; margin-bottom: 0.35rem;">🔒</div>
+        <strong class="sub-reassurance-title" style="color: #0f172a; font-size: 0.95rem; display: block; margin-bottom: 0.2rem;">Sans engagement</strong>
+        <span class="sub-reassurance-desc" style="font-size: 0.82rem; color: #64748b;">Résiliez en un clic à tout moment depuis votre profil.</span>
       </div>
-      <div>
-        <div style="font-size: 1.8rem; margin-bottom: 0.35rem;">⚡</div>
-        <strong style="color: #0f172a; font-size: 0.95rem; display: block; margin-bottom: 0.2rem;">Accès immédiat</strong>
-        <span style="font-size: 0.82rem; color: #64748b;">Débloquez l'accès aux salons et replays instantanément.</span>
+      <div class="sub-reassurance-item">
+        <div class="sub-reassurance-icon" style="font-size: 1.8rem; margin-bottom: 0.35rem;">⚡</div>
+        <strong class="sub-reassurance-title" style="color: #0f172a; font-size: 0.95rem; display: block; margin-bottom: 0.2rem;">Accès immédiat</strong>
+        <span class="sub-reassurance-desc" style="font-size: 0.82rem; color: #64748b;">Débloquez l'accès aux salons et replays instantanément.</span>
       </div>
-      <div>
-        <div style="font-size: 1.8rem; margin-bottom: 0.35rem;">🤝</div>
-        <strong style="color: #0f172a; font-size: 0.95rem; display: block; margin-bottom: 0.2rem;">Communauté solidaire</strong>
-        <span style="font-size: 0.82rem; color: #64748b;">Entrepreneurs actifs et bienveillants prêts à s'entraider.</span>
+      <div class="sub-reassurance-item">
+        <div class="sub-reassurance-icon" style="font-size: 1.8rem; margin-bottom: 0.35rem;">🤝</div>
+        <strong class="sub-reassurance-title" style="color: #0f172a; font-size: 0.95rem; display: block; margin-bottom: 0.2rem;">Communauté solidaire</strong>
+        <span class="sub-reassurance-desc" style="font-size: 0.82rem; color: #64748b;">Entrepreneurs actifs et bienveillants prêts à s'entraider.</span>
       </div>
     </div>
 

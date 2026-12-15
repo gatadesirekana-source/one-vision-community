@@ -11851,8 +11851,6 @@ p, .lead, .hero-subtitle, .section-subtitle, .feature-desc,
     padding: 0.4rem 0.65rem !important;
   }
 
-}
-
   .dash-user-dropdown-menu {
     max-width: calc(100vw - 20px) !important;
     right: 10px !important;
@@ -13092,8 +13090,1251 @@ p, .lead, .hero-subtitle, .section-subtitle, .feature-desc,
   }
 }
 
-@media (max-width: 460px) {
+@media (max-width: 339px) {
   #tab-ressources .resources-grid {
     grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================================
+   MENU DÉROULANT MOBILE (TOPBAR GAUCHE + PARAMÈTRES) — MASQUÉ SUR DESKTOP
+   ========================================================================== */
+.mobile-nav-dropdown-wrapper {
+  display: none;
+  position: relative;
+}
+
+.settings-tabs-dropdown-wrap {
+  position: relative;
+}
+
+.mobile-settings-trigger {
+  display: none;
+}
+
+/* ==========================================================================
+   RESPONSIVE MOBILE COMPLET — DASHBOARD & ESPACE MEMBRE (<= 768px / <= 480px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .dash-sidebar {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .dash-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  html,
+  body,
+  body.dashboard-body {
+    overflow-x: clip !important;
+    max-width: 100% !important;
+  }
+
+  .dash-layout,
+  .dash-main,
+  .dash-tab-content {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Correction textarea squashed par .form-input { height: 42px } sur mobile */
+  textarea.form-input {
+    height: auto !important;
+    min-height: 98px !important;
+    padding: 0.6rem 0.75rem !important;
+    line-height: 1.45 !important;
+    resize: vertical !important;
+    font-size: 0.88rem !important;
+  }
+
+  input.form-input,
+  select.form-input {
+    height: 39px !important;
+    min-height: 39px !important;
+    font-size: 0.88rem !important;
+    padding: 0.42rem 0.7rem !important;
+  }
+
+  /* TOPBAR MOBILE : menu déroulant à gauche à la place de "One Vision Community" */
+  #dashLogoHomeLink {
+    display: none !important;
+  }
+
+  .mobile-nav-dropdown-wrapper {
+    display: block !important;
+  }
+
+  .mobile-nav-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 36px;
+    max-width: calc(100vw - 122px);
+    padding: 0 0.7rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+
+  .mobile-nav-trigger:hover,
+  .mobile-nav-trigger.is-open {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+
+  .mobile-nav-trigger-icon {
+    flex-shrink: 0;
+  }
+
+  .mobile-nav-trigger-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-nav-chevron {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  .mobile-nav-trigger.is-open .mobile-nav-chevron {
+    transform: rotate(180deg);
+  }
+
+  .mobile-nav-dropdown-menu {
+    position: fixed;
+    top: 54px;
+    left: 10px;
+    width: 232px;
+    max-width: calc(100vw - 20px);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 0.45rem;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+    z-index: 1050;
+  }
+
+  .mobile-nav-dropdown-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.56rem 0.7rem;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #334155;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+    box-sizing: border-box;
+  }
+
+  .mobile-nav-dropdown-item svg {
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  .mobile-nav-dropdown-item:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .mobile-nav-dropdown-item.active {
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+
+  .mobile-nav-dropdown-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 0.35rem 0.4rem;
+  }
+
+  /* Masquer la barre horizontale .dash-sidebar sur mobile (remplacée par le menu vertical en haut à gauche) */
+  .dash-sidebar {
+    display: none !important;
+  }
+
+  /* Menu profil déroulant compact et bien lisible sur mobile */
+  .dash-user-dropdown-menu,
+  #dashUserDropdownMenu {
+    width: 235px !important;
+    padding: 0.65rem !important;
+    border-radius: 14px !important;
+  }
+
+  .user-dropdown-header strong {
+    font-size: 0.84rem !important;
+  }
+
+  .user-dropdown-email {
+    font-size: 0.72rem !important;
+  }
+
+  .user-dropdown-item {
+    font-size: 0.78rem !important;
+    padding: 0.42rem 0.55rem !important;
+  }
+
+  /* Bouton Retour réduit à une flèche propre sur mobile */
+  .btn-back-to-dashboard,
+  .sub-back-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 0 !important;
+  }
+
+  .btn-back-to-dashboard span,
+  .sub-back-btn span {
+    display: none !important;
+  }
+
+  .dash-main {
+    padding: 0.9rem 0.75rem 2rem !important;
+  }
+
+  .dash-layout.account-mode .dash-main {
+    padding: 0.8rem 0.75rem 2rem !important;
+  }
+
+  /* En-têtes d'onglets : textes proportionnés et lisibles sur mobile */
+  .dash-section-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.6rem !important;
+    margin-bottom: 0.9rem !important;
+  }
+
+  .dash-section-header .dash-title,
+  #tab-contact .dash-title,
+  #tab-compte .dash-title {
+    font-size: 1.08rem !important;
+    line-height: 1.28 !important;
+    margin-bottom: 0.2rem !important;
+  }
+
+  .dash-section-header .dash-desc,
+  #tab-contact .dash-desc,
+  #tab-compte .dash-desc {
+    font-size: 0.8rem !important;
+    line-height: 1.45 !important;
+  }
+
+  /* 1. SALONS D'ÉCHANGE MOBILE : canaux en pilules + textes bien dimensionnés */
+  .salons-layout {
+    grid-template-columns: 1fr !important;
+    padding: 0.75rem !important;
+    gap: 0.75rem !important;
+    border-radius: 14px !important;
+  }
+
+  .salons-channels-list {
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-light, #e2e8f0) !important;
+    padding: 0 0 0.6rem 0 !important;
+    gap: 0.35rem !important;
+  }
+
+  .salons-channels-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .salons-channels-list .channel-item {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 0.38rem 0.68rem !important;
+    font-size: 0.76rem !important;
+    border-radius: 999px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+  }
+
+  .salons-channels-list .channel-item.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+  }
+
+  .salon-feed {
+    padding-left: 0 !important;
+    gap: 0.75rem !important;
+  }
+
+  .salon-post {
+    padding: 0.78rem 0.82rem !important;
+    border-radius: 12px !important;
+  }
+
+  .post-header {
+    gap: 0.55rem !important;
+    margin-bottom: 0.55rem !important;
+    flex-wrap: wrap !important;
+  }
+
+  .post-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .post-meta strong {
+    font-size: 0.82rem !important;
+  }
+
+  .post-meta span {
+    font-size: 0.71rem !important;
+    margin-left: 0.25rem !important;
+  }
+
+  .post-content p {
+    font-size: 0.82rem !important;
+    line-height: 1.48 !important;
+  }
+
+  .salon-quoted-ref {
+    font-size: 0.76rem !important;
+    padding: 0.4rem 0.65rem !important;
+  }
+
+  .post-footer-actions {
+    gap: 0.32rem !important;
+    margin-top: 0.55rem !important;
+    padding-top: 0.5rem !important;
+  }
+
+  .post-action-pill {
+    height: 28px !important;
+    padding: 0 0.55rem !important;
+    font-size: 0.73rem !important;
+  }
+
+  .post-threaded-comments {
+    padding-left: 0.55rem !important;
+    margin-top: 0.55rem !important;
+    border-left-width: 2px !important;
+  }
+
+  .comment-reply-card {
+    padding: 0.58rem 0.7rem !important;
+  }
+
+  .comment-reply-author {
+    font-size: 0.79rem !important;
+  }
+
+  .comment-reply-role,
+  .comment-reply-time {
+    font-size: 0.7rem !important;
+  }
+
+  .comment-reply-text {
+    font-size: 0.8rem !important;
+    line-height: 1.42 !important;
+  }
+
+  .comment-reply-header {
+    flex-wrap: wrap !important;
+    gap: 0.3rem !important;
+  }
+
+  .inline-reply-input-box {
+    flex-direction: column !important;
+    gap: 0.4rem !important;
+  }
+
+  .inline-reply-input-box input,
+  .inline-reply-input-box textarea {
+    width: 100% !important;
+    font-size: 0.84rem !important;
+  }
+
+  .inline-reply-input-box .btn {
+    width: auto !important;
+    align-self: flex-end !important;
+    font-size: 0.76rem !important;
+    padding: 0.38rem 0.8rem !important;
+  }
+
+  .salon-composer-box {
+    padding: 0.72rem !important;
+    border-radius: 12px !important;
+  }
+
+  .salon-inline-form {
+    gap: 0.55rem !important;
+  }
+
+  .composer-input-wrap textarea {
+    font-size: 0.84rem !important;
+    padding: 0.55rem 0.7rem !important;
+  }
+
+  .composer-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+  }
+
+  .composer-tools {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.35rem !important;
+  }
+
+  .btn-composer-tool {
+    font-size: 0.74rem !important;
+    padding: 0.32rem 0.58rem !important;
+  }
+
+  .composer-hint {
+    display: none !important;
+  }
+
+  .composer-actions > button[type="submit"] {
+    width: auto !important;
+    align-self: flex-end !important;
+    min-height: 34px !important;
+    padding: 0.4rem 0.85rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  .salon-yt-link-card {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .salon-yt-link-meta strong {
+    font-size: 0.78rem !important;
+  }
+
+  .salon-yt-link-meta span {
+    font-size: 0.71rem !important;
+  }
+
+  /* 2. MODÈLES ET OUTILS MOBILE — CARTES COMPACTES EN 2 COLONNES */
+  #btnOpenAddResourceModal {
+    width: auto !important;
+    align-self: flex-start !important;
+    padding: 0.38rem 0.75rem !important;
+    font-size: 0.76rem !important;
+    min-height: 33px !important;
+  }
+
+  #tab-ressources .resources-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.58rem !important;
+  }
+
+  #tab-ressources .resource-cover {
+    height: 78px !important;
+  }
+
+  #tab-ressources .resource-cover-icon {
+    font-size: 1.55rem !important;
+  }
+
+  #tab-ressources .resource-type-badge {
+    font-size: 0.58rem !important;
+    padding: 0.12rem 0.36rem !important;
+    top: 5px !important;
+    left: 5px !important;
+  }
+
+  #tab-ressources .resource-visibility-pill {
+    font-size: 0.58rem !important;
+    padding: 0.12rem 0.38rem !important;
+    top: 5px !important;
+    right: 5px !important;
+  }
+
+  #tab-ressources .resource-info {
+    padding: 0.55rem 0.6rem 0.4rem !important;
+    gap: 0.22rem !important;
+  }
+
+  #tab-ressources .resource-title {
+    font-size: 0.78rem !important;
+    line-height: 1.25 !important;
+  }
+
+  #tab-ressources .resource-desc {
+    font-size: 0.71rem !important;
+    line-height: 1.35 !important;
+  }
+
+  #tab-ressources .resource-meta {
+    font-size: 0.65rem !important;
+  }
+
+  #tab-ressources .resource-download-actions {
+    padding: 0 0.6rem 0.55rem !important;
+  }
+
+  #tab-ressources .resource-download-actions .btn-split-main,
+  #tab-ressources .resource-compact-dl-btn {
+    padding: 0.35rem 0.42rem !important;
+    font-size: 0.72rem !important;
+  }
+
+  #tab-ressources .resource-download-actions .btn-split-toggle {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+  }
+
+  #tab-ressources .split-download-menu {
+    right: 0 !important;
+    left: auto !important;
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+
+  .resource-owner-bar {
+    padding: 0 0.6rem 0.42rem !important;
+    gap: 0.28rem !important;
+  }
+
+  .resource-owner-btn {
+    min-height: 27px !important;
+    font-size: 0.66rem !important;
+    padding: 0.2rem 0.3rem !important;
+  }
+
+  .resources-bottom-banner {
+    padding: 0.8rem 0.9rem !important;
+  }
+
+  .resources-bottom-content {
+    align-items: flex-start !important;
+    gap: 0.6rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  .resources-bottom-content p {
+    font-size: 0.74rem !important;
+  }
+
+  /* 3. RESSOURCES VIDÉO MOBILE — COMPACT ET LISIBLE */
+  #btnOpenAddFormationModal {
+    width: auto !important;
+    align-self: flex-start !important;
+    padding: 0.38rem 0.75rem !important;
+    font-size: 0.76rem !important;
+    min-height: 33px !important;
+  }
+
+  .formations-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.55rem !important;
+  }
+
+  .formations-filter-pills {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px !important;
+  }
+
+  .formations-filter-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .formation-filter-pill {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    font-size: 0.74rem !important;
+    padding: 0.36rem 0.68rem !important;
+  }
+
+  .formations-search-input {
+    font-size: 0.84rem !important;
+    height: 38px !important;
+  }
+
+  .formations-grid {
+    gap: 0.75rem !important;
+  }
+
+  .formation-card-body {
+    padding: 0.68rem 0.78rem !important;
+  }
+
+  .formation-category-tag {
+    font-size: 0.66rem !important;
+  }
+
+  .formation-card-title {
+    font-size: 0.85rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .formation-card-author {
+    font-size: 0.73rem !important;
+  }
+
+  .formation-watch-link {
+    font-size: 0.75rem !important;
+  }
+
+  /* 4. MEMBRES ET RÉSEAU + PROFIL MEMBRE MOBILE */
+  #btnViewMyProfileFromDir {
+    width: auto !important;
+    align-self: flex-start !important;
+    padding: 0.34rem 0.7rem !important;
+    font-size: 0.75rem !important;
+    min-height: 31px !important;
+    border-radius: 8px !important;
+  }
+
+  .member-profile-card {
+    padding: 0.9rem !important;
+    border-radius: 13px !important;
+  }
+
+  .member-card-avatar {
+    width: 54px !important;
+    height: 54px !important;
+  }
+
+  .member-card-name {
+    font-size: 0.9rem !important;
+  }
+
+  .member-card-role {
+    font-size: 0.76rem !important;
+  }
+
+  .member-card-bio {
+    font-size: 0.79rem !important;
+    line-height: 1.42 !important;
+  }
+
+  .member-card-actions-group {
+    display: flex !important;
+    gap: 0.45rem !important;
+  }
+
+  .member-card-actions-group .btn {
+    flex: 1 !important;
+    justify-content: center !important;
+    min-height: 34px !important;
+    font-size: 0.75rem !important;
+    padding: 0.34rem 0.5rem !important;
+  }
+
+  .member-page-banner {
+    height: 118px !important;
+  }
+
+  .member-page-header {
+    padding: 0 0.9rem 1rem !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.65rem !important;
+  }
+
+  .member-page-avatar-wrap {
+    margin-top: -38px !important;
+  }
+
+  .member-page-avatar {
+    width: 76px !important;
+    height: 76px !important;
+  }
+
+  .member-page-title-row {
+    flex-wrap: wrap !important;
+    gap: 0.4rem !important;
+  }
+
+  .member-page-name {
+    font-size: 1.08rem !important;
+  }
+
+  .member-page-badge-role {
+    font-size: 0.7rem !important;
+    padding: 0.2rem 0.55rem !important;
+  }
+
+  .member-page-role-sub {
+    font-size: 0.8rem !important;
+  }
+
+  .member-page-meta-row {
+    flex-wrap: wrap !important;
+    gap: 0.25rem 0.45rem !important;
+    font-size: 0.75rem !important;
+  }
+
+  .member-page-header-actions {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+  }
+
+  .member-page-header-actions .btn {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    min-height: 35px !important;
+    font-size: 0.77rem !important;
+    padding: 0.38rem 0.7rem !important;
+  }
+
+  .member-page-body-grid {
+    grid-template-columns: 1fr !important;
+    padding: 0 0.9rem 1rem !important;
+    gap: 0.85rem !important;
+  }
+
+  .member-page-section-card {
+    padding: 0.9rem !important;
+  }
+
+  .member-page-section-title {
+    font-size: 0.88rem !important;
+  }
+
+  .member-page-about-text,
+  .member-socials-hint {
+    font-size: 0.8rem !important;
+    line-height: 1.48 !important;
+  }
+
+  .member-page-skill-badge {
+    font-size: 0.74rem !important;
+    padding: 0.28rem 0.6rem !important;
+  }
+
+  /* 5. PARAMÈTRES DU COMPTE MOBILE — BOUTON MENU DÉROULANT COMPACT */
+  .mobile-settings-trigger {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 38px;
+    padding: 0.45rem 0.8rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    margin-bottom: 0.8rem;
+  }
+
+  .mobile-settings-trigger-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+  }
+
+  .mobile-settings-chevron {
+    transition: transform 0.2s ease;
+  }
+
+  .mobile-settings-trigger.is-open {
+    border-color: #2563eb;
+    color: #1d4ed8;
+    background: #eff6ff;
+  }
+
+  .mobile-settings-trigger.is-open .mobile-settings-chevron {
+    transform: rotate(180deg);
+  }
+
+  #tab-parametres .settings-tabs-nav {
+    display: none !important;
+    position: absolute;
+    top: calc(100% - 0.55rem);
+    left: 0;
+    right: 0;
+    z-index: 45;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 0.22rem !important;
+    padding: 0.4rem !important;
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.14) !important;
+    margin-bottom: 0 !important;
+    overflow: visible !important;
+  }
+
+  #tab-parametres .settings-tabs-nav.is-open {
+    display: flex !important;
+  }
+
+  #tab-parametres .settings-tab-btn {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    justify-content: flex-start !important;
+    padding: 0.52rem 0.72rem !important;
+    font-size: 0.8rem !important;
+    border-radius: 8px !important;
+  }
+
+  .settings-card {
+    padding: 1rem 0.9rem !important;
+    border-radius: 14px !important;
+  }
+
+  .settings-card-title {
+    font-size: 0.94rem !important;
+  }
+
+  .settings-card-desc {
+    font-size: 0.79rem !important;
+    line-height: 1.42 !important;
+  }
+
+  .form-label {
+    font-size: 0.77rem !important;
+  }
+
+  .settings-hint {
+    font-size: 0.72rem !important;
+  }
+
+  .settings-avatar-flex {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 0.85rem !important;
+  }
+
+  .settings-avatar-controls {
+    width: 100% !important;
+    align-items: center !important;
+  }
+
+  .settings-avatar-btns {
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+  }
+
+  .quick-avatars-list,
+  .quick-banners-list {
+    justify-content: center !important;
+  }
+
+  .settings-banner-preview {
+    height: 98px !important;
+  }
+
+  .settings-fields-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+
+  .settings-form-actions {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+  }
+
+  .settings-form-actions .btn {
+    font-size: 0.78rem !important;
+    min-height: 36px !important;
+    padding: 0.42rem 0.8rem !important;
+  }
+
+  /* 6. MON ABONNEMENT (#tab-compte & abonnements.html/.php) & NOUS CONTACTER (#tab-contact) */
+  .account-page-topbar {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    margin-bottom: 0.8rem !important;
+  }
+
+  .account-badge-pill {
+    font-size: 0.74rem !important;
+    padding: 0.28rem 0.65rem !important;
+  }
+
+  .account-card {
+    padding: 1rem 0.9rem !important;
+    border-radius: 14px !important;
+  }
+
+  .account-plan-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.7rem !important;
+  }
+
+  .account-plan-header h2 {
+    font-size: 1rem !important;
+  }
+
+  .account-plan-header p {
+    font-size: 0.8rem !important;
+  }
+
+  .plan-big-price {
+    font-size: 1.65rem !important;
+  }
+
+  .account-info-item .info-label {
+    font-size: 0.72rem !important;
+  }
+
+  .account-info-item .info-val {
+    font-size: 0.81rem !important;
+  }
+
+  .account-actions-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.48rem !important;
+  }
+
+  .account-actions-row .btn {
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 36px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .invoice-item {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    padding: 0.72rem !important;
+  }
+
+  .invoice-item strong {
+    font-size: 0.81rem !important;
+  }
+
+  .invoice-date {
+    font-size: 0.73rem !important;
+  }
+
+  .btn-invoice-dl {
+    font-size: 0.74rem !important;
+    padding: 0.34rem 0.68rem !important;
+  }
+
+  #tab-contact .settings-card {
+    padding: 1.05rem 0.9rem !important;
+    border-radius: 14px !important;
+  }
+
+  #tab-contact #contactMessage {
+    min-height: 115px !important;
+    height: auto !important;
+  }
+
+  #tab-contact #btnSubmitDashboardContact {
+    width: auto !important;
+    justify-content: center !important;
+    min-height: 36px !important;
+    padding: 0.44rem 1.05rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* 7. MODALES RESPONSIVES MOBILE (OUTIL, VIDÉO, SUPPRESSION, DM) */
+  #addResourceModal .dash-modal-dialog,
+  #addFormationModal .dash-modal-dialog,
+  .dash-modal-dialog {
+    width: calc(100vw - 1.1rem) !important;
+    max-width: calc(100vw - 1.1rem) !important;
+    max-height: 92dvh !important;
+    border-radius: 16px !important;
+  }
+
+  #addResourceModal .dash-modal-header,
+  #addFormationModal .dash-modal-header {
+    padding: 0.82rem 0.95rem !important;
+  }
+
+  .dash-modal-title {
+    font-size: 0.95rem !important;
+  }
+
+  .dash-modal-body-scroll {
+    padding: 0.8rem 0.95rem !important;
+  }
+
+  #addResourceModal .dash-modal-actions,
+  #addFormationModal .dash-modal-actions {
+    padding: 0.7rem 0.95rem !important;
+  }
+
+  #addResourceModal .dash-modal-actions .btn,
+  #addFormationModal .dash-modal-actions .btn {
+    flex: 1 !important;
+    justify-content: center !important;
+    min-height: 38px !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* 8. PAGES ABONNEMENTS & CHOISIR-ABONNEMENT MOBILE */
+  .sub-manage-section,
+  .sub-choice-section {
+    padding: 1rem 0.75rem 2.25rem !important;
+  }
+
+  .sub-manage-section h1 {
+    font-size: 1.12rem !important;
+  }
+
+  .sub-manage-section h2 {
+    font-size: 1.02rem !important;
+  }
+
+  .sub-manage-section p {
+    font-size: 0.8rem !important;
+  }
+
+  .sub-manage-section #currentPlanPrice {
+    font-size: 1.65rem !important;
+  }
+
+  .sub-manage-section table {
+    font-size: 0.78rem !important;
+  }
+
+  /* 9. PAGE CHOISIR-ABONNEMENT (FORMULE D'ADHÉSION UNIQUE) — RESPONSIVE MOBILE COMPACT */
+  .sub-choice-header {
+    padding: 0.55rem 0.75rem !important;
+  }
+
+  .sub-choice-ssl {
+    font-size: 0.7rem !important;
+    gap: 0.28rem !important;
+  }
+
+  .sub-choice-ssl svg {
+    width: 13px !important;
+    height: 13px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sub-choice-section {
+    padding: 1rem 0.75rem 1.85rem !important;
+    min-height: auto !important;
+  }
+
+  .sub-choice-hero {
+    margin: 0 auto 1rem auto !important;
+  }
+
+  .sub-choice-title {
+    font-size: 1.18rem !important;
+    line-height: 1.25 !important;
+    margin: 0 0 0.35rem 0 !important;
+  }
+
+  .sub-choice-subtitle {
+    font-size: 0.79rem !important;
+    line-height: 1.42 !important;
+  }
+
+  .sub-choice-section .period-toggle-wrapper {
+    padding: 0.2rem !important;
+    margin-top: 0.85rem !important;
+    max-width: 100% !important;
+  }
+
+  .sub-choice-section .period-btn {
+    padding: 0.36rem 0.78rem !important;
+    font-size: 0.76rem !important;
+    gap: 0.3rem !important;
+  }
+
+  .sub-choice-section .period-offer-badge {
+    font-size: 0.64rem !important;
+    padding: 0.12rem 0.38rem !important;
+  }
+
+  .sub-choice-section .plans-comparison-grid {
+    max-width: 100% !important;
+    margin: 0 auto 1rem auto !important;
+  }
+
+  .sub-choice-section .sub-plan-card {
+    padding: 1.05rem 0.95rem !important;
+    border-radius: 14px !important;
+  }
+
+  .sub-plan-badge-row {
+    margin-bottom: 0.45rem !important;
+  }
+
+  .sub-plan-badge {
+    font-size: 0.65rem !important;
+    padding: 0.16rem 0.48rem !important;
+  }
+
+  .sub-plan-name {
+    font-size: 1.05rem !important;
+    margin: 0 0 0.22rem 0 !important;
+  }
+
+  .sub-plan-desc {
+    font-size: 0.78rem !important;
+    line-height: 1.4 !important;
+    margin: 0 0 0.8rem 0 !important;
+  }
+
+  .sub-plan-price-wrap {
+    margin-bottom: 0.85rem !important;
+    padding-bottom: 0.8rem !important;
+  }
+
+  .sub-plan-price-num {
+    font-size: 1.65rem !important;
+  }
+
+  .sub-plan-price-unit {
+    font-size: 0.78rem !important;
+  }
+
+  .sub-plan-price-note {
+    font-size: 0.71rem !important;
+  }
+
+  .sub-plan-benefits {
+    margin-bottom: 1rem !important;
+  }
+
+  .sub-plan-benefits-title {
+    font-size: 0.7rem !important;
+    margin-bottom: 0.48rem !important;
+  }
+
+  .sub-plan-benefits-list {
+    gap: 0.38rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  .sub-plan-benefits-list li {
+    gap: 0.42rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .sub-plan-cta-btn {
+    padding: 0.62rem 0.85rem !important;
+    font-size: 0.81rem !important;
+    border-radius: 9px !important;
+    min-height: 40px !important;
+  }
+
+  .sub-reassurance-card {
+    padding: 0.85rem 0.75rem !important;
+    border-radius: 13px !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.65rem !important;
+    text-align: left !important;
+  }
+
+  .sub-reassurance-item {
+    display: grid !important;
+    grid-template-columns: 28px 1fr !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 0.55rem !important;
+    align-items: center !important;
+  }
+
+  .sub-reassurance-icon {
+    grid-row: 1 / span 2 !important;
+    font-size: 1.15rem !important;
+    margin: 0 !important;
+    text-align: center !important;
+  }
+
+  .sub-reassurance-title {
+    font-size: 0.8rem !important;
+    margin: 0 0 0.1rem 0 !important;
+  }
+
+  .sub-reassurance-desc {
+    font-size: 0.72rem !important;
+    line-height: 1.35 !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .composer-avatar {
+    display: none !important;
+  }
+
+  .salon-yt-link-card {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+  }
+
+  .salon-yt-link-thumb {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 9 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .dash-main {
+    padding: 0.78rem 0.6rem 1.85rem !important;
+  }
+
+  .dash-layout.account-mode .dash-main {
+    padding: 0.72rem 0.6rem 1.85rem !important;
+  }
+
+  .salons-layout {
+    padding: 0.65rem !important;
+  }
+
+  .salon-post {
+    padding: 0.7rem !important;
+  }
+
+  .visibility-toggle-group {
+    grid-template-columns: 1fr !important;
+  }
+
+  .btn-open-delete-account {
+    width: auto !important;
+    font-size: 0.8rem !important;
+    padding: 0.55rem 1rem !important;
   }
 }
