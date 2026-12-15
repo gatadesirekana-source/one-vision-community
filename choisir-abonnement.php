@@ -179,10 +179,10 @@ require_once __DIR__ . '/includes/header.php';
     <!-- En-tête de présentation -->
     <div style="text-align: center; max-width: 680px; margin: 0 auto 1.75rem auto;">
       <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin: 0 0 0.4rem 0; letter-spacing: -0.025em;">
-        Choisissez votre formule d'adhésion
+        Formule d'adhésion unique
       </h1>
       <p style="font-size: 0.95rem; color: #64748b; line-height: 1.5; margin: 0;">
-        Rejoignez un collectif d'entrepreneurs ambitieux qui partagent leurs victoires, leurs blocages et leurs stratégies réelles chaque semaine.
+        Un seul tarif accessible à tous : 9 €/mois pour accéder à la communauté, aux salons d'échange, aux modèles et outils et aux ressources vidéo.
       </p>
 
       <!-- Sélecteur Mensuel / Annuel (Section 5) -->
@@ -199,8 +199,8 @@ require_once __DIR__ . '/includes/header.php';
       </div>
     </div>
 
-    <!-- Grille des formules côte à côte -->
-    <div class="plans-comparison-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; align-items: stretch; margin-bottom: 2.25rem;">
+    <!-- Carte unique centrée : Formule Membre 9€ pour tout le monde -->
+    <div class="plans-comparison-grid" style="display: grid; grid-template-columns: 1fr; max-width: 500px; margin: 0 auto 2.25rem auto;">
       
       <?php
       // Définition des blocs de cartes
@@ -251,7 +251,7 @@ require_once __DIR__ . '/includes/header.php';
               </div>
             </div>
 
-            <!-- Liste des Avantages Membre (Section 2 & 5) -->
+            <!-- Liste des Avantages Membre (Section 2 et 5) -->
             <div style="margin-bottom:1.5rem;">
               <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#475569; margin-bottom:0.75rem;">
                 Ce qui est inclus :
@@ -308,7 +308,7 @@ require_once __DIR__ . '/includes/header.php';
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
               <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#ea580c; background:#fff7ed; padding:0.25rem 0.65rem; border-radius:6px;">
-                Formule Animateur & Expert
+                Formule Animateur et Expert
               </span>
             </div>
 
@@ -355,7 +355,7 @@ require_once __DIR__ . '/includes/header.php';
               </div>
             </div>
 
-            <!-- Liste des Avantages Animateur (Section 2 & 5) -->
+            <!-- Liste des Avantages Animateur (Section 2 et 5) -->
             <div style="margin-bottom:1.5rem;">
               <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#ea580c; margin-bottom:0.75rem;">
                 Tout ce qui est inclus dans Membre, plus :
@@ -399,14 +399,8 @@ require_once __DIR__ . '/includes/header.php';
         <?php
       };
 
-      // Si l'utilisateur a indiqué vouloir animer, on présente Animateur en premier
-      if ($wantsToAnimate) {
-        $cardAnimateur();
-        $cardMembre();
-      } else {
-        $cardMembre();
-        $cardAnimateur();
-      }
+      // Formule unique à 9€/mois (ou 89€/an) pour tout le monde
+      $cardMembre();
       ?>
 
     </div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mon Abonnement & Facturation — One Vision Community</title>
+  <title>Mon Abonnement et Facturation — One Vision Community</title>
   <meta name="description" content="Gérez votre formule d'adhésion, vos options de renouvellement et téléchargez vos factures One Vision Community.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💳</text></svg>">
   
@@ -20,7 +20,7 @@
   <!-- TOPBAR -->
   <header class="dash-topbar">
     <div class="dash-topbar-left">
-      <a href="index.html" class="logo" aria-label="One Vision Community">
+      <a href="dashboard.html" class="logo" aria-label="One Vision Community — Tableau de bord">
         <div class="logo-text">
           <span class="logo-brand"><span class="logo-one-script">One</span> Vision</span>
           <span class="logo-sub">Community</span>
@@ -64,7 +64,7 @@
               ABONNEMENT ACTIF
             </span>
             <h2 id="currentPlanTitle" style="font-size:1.6rem; font-weight:800; color:#0f172a; margin:0 0 0.35rem 0; letter-spacing:-0.02em;">
-              Formule Animateur & Expert (Abonnement Plus)
+              Formule Membre Standard
             </h2>
             <p style="color:#64748b; font-size:0.92rem; margin:0;">
               Prochain prélèvement automatique le <strong>5 Novembre 2026</strong>.
@@ -73,7 +73,7 @@
 
           <div style="text-align:right;">
             <div id="currentPlanPrice" style="font-size:2.35rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em; line-height:1.1;">
-              24,00 €
+              9,00 €
             </div>
             <span style="font-size:0.85rem; color:#64748b; font-weight:600;">/ mois TTC</span>
           </div>
@@ -99,7 +99,7 @@
 
         <div style="display:flex; justify-content:flex-end; align-items:center; gap:1rem; flex-wrap:wrap; border-top:1px solid #f1f5f9; padding-top:1.5rem;">
           <a href="choisir-abonnement.html" style="background:#f1f5f9; border:1.5px solid #cbd5e1; color:#0f172a; font-weight:700; font-size:0.92rem; padding:0.65rem 1.6rem; border-radius:9999px; text-decoration:none; display:inline-flex; align-items:center; gap:0.5rem; transition:all 0.2s ease; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-            Changer de formule d'abonnement
+            Voir l'offre (Mensuel / Annuel)
           </a>
           <button type="button" onclick="alert('Votre demande de résiliation a été prise en compte. Vos accès restent valides jusqu\'au 5 Novembre 2026.');" style="background:#fef2f2; border:1.5px solid #fecaca; color:#dc2626; font-weight:700; font-size:0.92rem; padding:0.65rem 1.6rem; border-radius:9999px; cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem; transition:all 0.2s ease;">
             Résilier mon abonnement
@@ -142,17 +142,11 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const plan = localStorage.getItem('ov_subscription_plan') || 'membre';
       const titleEl = document.getElementById('currentPlanTitle');
       const priceEl = document.getElementById('currentPlanPrice');
-
-      if (plan === 'animateur') {
-        if (titleEl) titleEl.textContent = "Formule Animateur & Expert (Abonnement Plus)";
-        if (priceEl) priceEl.textContent = "24,00 €";
-      } else {
-        if (titleEl) titleEl.textContent = "Formule Membre Standard";
-        if (priceEl) priceEl.textContent = "9,00 €";
-      }
+      localStorage.setItem('ov_subscription_plan', 'membre');
+      if (titleEl) titleEl.textContent = "Formule Membre Standard";
+      if (priceEl) priceEl.textContent = "9,00 €";
     });
   </script>
 </body>

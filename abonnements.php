@@ -148,7 +148,7 @@ $payments = get_user_payments_history($userId);
 $isAbonnementsPage = true;
 $hideHeaderNav = true;
 
-$pageTitle = "Mon Abonnement & Cotisations — One Vision Community";
+$pageTitle = "Mon Abonnement et Cotisations — One Vision Community";
 $pageDescription = "Gérez votre formule, vos échéances et personnalisez votre niveau d'adhésion.";
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -217,7 +217,7 @@ require_once __DIR__ . '/includes/header.php';
             <?php endif; ?>
 
             <h2 style="font-size:1.6rem; font-weight:800; color:#0f172a; margin:0 0 0.35rem 0; letter-spacing:-0.02em;">
-              <?= ($activeSub['plan_code'] === 'animateur') ? 'Formule Animateur & Expert (Abonnement Plus)' : 'Formule Membre Standard' ?>
+              Formule Membre Standard
             </h2>
             <p style="color:#64748b; font-size:0.92rem; margin:0;">
               <?php if (!empty($subInfo['is_cancelled'])): ?>

@@ -60,6 +60,44 @@ function get_db(): PDO {
         ");
         $pdo->exec("CREATE INDEX IF NOT EXISTS idx_reponses_user_q ON reponses_questionnaire(user_id, question_id);");
 
+        // Table des Formations Vidéo Gratuites (liens YouTube partagés par les membres)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS formations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER DEFAULT NULL,
+                title TEXT NOT NULL,
+                youtube_url TEXT NOT NULL,
+                youtube_id TEXT NOT NULL,
+                thumbnail_url TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT 'Marketing',
+                author_name TEXT NOT NULL DEFAULT 'Membre One Vision',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+            );
+        ");
+        $pdo->exec("CREATE INDEX IF NOT EXISTS idx_formations_created ON formations(created_at DESC);");
+
+        // Table des Modèles et Outils partagés par les membres (PDF, modèles + image représentative)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS community_resources (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER DEFAULT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                file_name TEXT NOT NULL,
+                file_ext TEXT NOT NULL DEFAULT 'pdf',
+                file_size INTEGER NOT NULL DEFAULT 0,
+                image_path TEXT DEFAULT '',
+                is_public INTEGER NOT NULL DEFAULT 1,
+                author_name TEXT NOT NULL DEFAULT 'Membre One Vision',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+            );
+        ");
+        try { $pdo->exec("ALTER TABLE community_resources ADD COLUMN is_public INTEGER NOT NULL DEFAULT 1"); } catch (Exception $e) {}
+        $pdo->exec("CREATE INDEX IF NOT EXISTS idx_community_resources_created ON community_resources(created_at DESC);");
+
         // Colonnes optionnelles de commandes pour Mobile Money et adhésions directes
         try { $pdo->exec("ALTER TABLE orders ADD COLUMN payment_id TEXT DEFAULT ''"); } catch (Exception $e) {}
         try { $pdo->exec("ALTER TABLE orders ADD COLUMN checkout_url TEXT DEFAULT ''"); } catch (Exception $e) {}
@@ -79,6 +117,12 @@ function get_db(): PDO {
         try { $pdo->exec("ALTER TABLE users ADD COLUMN subscription_plan TEXT DEFAULT 'member'"); } catch (Exception $e) {}
         try { $pdo->exec("ALTER TABLE orders ADD COLUMN plan TEXT DEFAULT 'member'"); } catch (Exception $e) {}
         try { $pdo->exec("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE users ADD COLUMN banner TEXT DEFAULT ''"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE users ADD COLUMN location TEXT DEFAULT ''"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE users ADD COLUMN linkedin_url TEXT DEFAULT ''"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE users ADD COLUMN website_url TEXT DEFAULT ''"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE users ADD COLUMN creative_url TEXT DEFAULT ''"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE users ADD COLUMN other_social_url TEXT DEFAULT ''"); } catch (Exception $e) {}
 
         // Initialiser l'échéance à 30 jours pour les membres actifs existants sans date d'expiration
         try {
@@ -138,7 +182,7 @@ function init_database(PDO $pdo): void {
         );
     ");
 
-    // 2. Table Lives & Masterminds
+    // 2. Table Lives et Masterminds
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS lives (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -178,7 +222,7 @@ function init_database(PDO $pdo): void {
         );
     ");
 
-    // 4. Table Commandes & Abonnements (Checkout / Facturation)
+    // 4. Table Commandes et Abonnements (Checkout / Facturation)
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS orders (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -204,7 +248,7 @@ function init_database(PDO $pdo): void {
         );
     ");
 
-    // 5. Table Support & Tickets Contact
+    // 5. Table Support et Tickets Contact
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS support_tickets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -253,7 +297,7 @@ function seed_database(PDO $pdo): void {
         './img/avatar-cyril.jpg',
         'admin',
         'One Vision Group',
-        'Fondateur & Mentor',
+        'Fondateur et Mentor',
         'Entrepreneur depuis 12 ans. Accompagne les solopreneurs à structurer leur croissance sans s\'épuiser.',
         'Stratégie, Vente B2B, Automatisation'
     ]);
@@ -279,7 +323,7 @@ function seed_database(PDO $pdo): void {
         './img/avatar-sophie.jpg',
         'speaker',
         'Cabinet SL Conseil',
-        'Coach Business & Mindset',
+        'Coach Business et Mindset',
         'Aide les créatrices et dirigeantes à surmonter le plafond de verre des 5k€/mois.',
         'Mindset, Gestion du temps, Négociation'
     ]);
@@ -292,12 +336,12 @@ function seed_database(PDO $pdo): void {
         './img/avatar-thomas.jpg',
         'member',
         'SaaS Pulse',
-        'Développeur Fullstack & Builder',
+        'Développeur Fullstack et Builder',
         'Création de micro-SaaS rentables et mise en place de tunnels de vente ultra-rapides.',
         'NoCode, SaaS, APIs'
     ]);
 
-    // Insertion des Lives & Masterminds de départ
+    // Insertion des Lives et Masterminds de départ
     $insertLive = $pdo->prepare("
         INSERT INTO lives (user_id, title, description, format, category_tag, section, scheduled_date, scheduled_time, duration, author_name, author_role, author_avatar, resources, is_live_now, attendees_count)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -312,7 +356,7 @@ function seed_database(PDO $pdo): void {
         'Mastermind Q&A en Direct : Débloquer vos freins de vente ce trimestre',
         'Session ouverte d\'analyse directe de vos offres. Venez poser vos questions à micro ouvert, pitcher votre produit et recevoir des retours sans concession.',
         'Mastermind Q&A',
-        'Vente & Stratégie',
+        'Vente et Stratégie',
         'current',
         $today,
         '19h00',
@@ -336,7 +380,7 @@ function seed_database(PDO $pdo): void {
         '19h00',
         '1h00',
         'Katahana Désiré',
-        'Stratège Digital & Membre One Vision',
+        'Stratège Digital et Membre One Vision',
         './img/avatar-maxime.jpg',
         'Trame d\'appel de découverte (.PDF)',
         0,
@@ -345,16 +389,16 @@ function seed_database(PDO $pdo): void {
 
     $insertLive->execute([
         $sophieId,
-        'Revue en direct de vos pages de vente & tunnels',
+        'Revue en direct de vos pages de vente et tunnels',
         '4 membres volontaires présentent leur offre pour recevoir les retours constructifs de la communauté.',
-        'Co-Working & Feedback',
-        'Copywriting & Offres',
+        'Co-Working et Feedback',
+        'Copywriting et Offres',
         'next',
         $nextWeek,
         '14h00',
         '1h30',
         'Sophie M.',
-        'Copywriter & Host',
+        'Copywriter et Host',
         './img/avatar-sophie.jpg',
         'Grille d\'audit de conversion (Notion)',
         0,
@@ -363,10 +407,10 @@ function seed_database(PDO $pdo): void {
 
     $insertLive->execute([
         $thomasId,
-        'Bilan sans filtre de la semaine & objectifs du mois',
+        'Bilan sans filtre de la semaine et objectifs du mois',
         'Le rendez-vous chaleureux du dimanche soir pour faire le point, débloquer ses doutes et planifier ses victoires.',
         'Mastermind Dimanche',
-        'Mindset & Organisation',
+        'Mindset et Organisation',
         'next',
         date('Y-m-d', strtotime('+10 days')),
         '20h00',

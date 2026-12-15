@@ -1,6 +1,6 @@
 <?php
 /**
- * ONE VISION COMMUNITY — ESPACE MEMBRE & DASHBOARD DYNAMIQUE (PHP & SQLITE)
+ * ONE VISION COMMUNITY — ESPACE MEMBRE et DASHBOARD DYNAMIQUE (PHP et SQLITE)
  */
 
 require_once __DIR__ . '/includes/config.php';
@@ -43,9 +43,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $role = trim($_POST['settingsRole'] ?? '');
         $phone = trim($_POST['settingsPhone'] ?? '');
         $avatar = trim($_POST['settingsAvatar'] ?? ($currentUser['avatar'] ?? './img/avatar-maxime.jpg'));
+        $banner = trim($_POST['settingsBanner'] ?? ($currentUser['banner'] ?? ''));
+        $location = trim($_POST['settingsLocation'] ?? ($currentUser['location'] ?? ''));
+        $bio = trim($_POST['settingsBio'] ?? ($currentUser['bio'] ?? ''));
+        $skills = trim($_POST['settingsSkills'] ?? ($currentUser['skills'] ?? ''));
+        $linkedinUrl = trim($_POST['settingsLinkedin'] ?? ($currentUser['linkedin_url'] ?? ''));
+        $websiteUrl = trim($_POST['settingsWebsite'] ?? ($currentUser['website_url'] ?? ''));
+        $creativeUrl = trim($_POST['settingsCreative'] ?? ($currentUser['creative_url'] ?? ''));
+        $otherSocialUrl = trim($_POST['settingsOtherSocial'] ?? ($currentUser['other_social_url'] ?? ''));
         $newPwd = $_POST['settingsNewPassword'] ?? '';
         $confirmPwd = $_POST['settingsConfirmPassword'] ?? '';
         $oldPwd = $_POST['settingsOldPassword'] ?? '';
+
+        // Normalisation sécurisée des liens sociaux/web
+        $sanitizeProfileUrl = static function (string $url): string {
+            $url = trim($url);
+            if ($url === '') return '';
+            if (!preg_match('#^https?://#i', $url)) {
+                $url = 'https://' . $url;
+            }
+            return filter_var($url, FILTER_VALIDATE_URL) ? mb_substr($url, 0, 260) : '';
+        };
+        $linkedinUrl = $sanitizeProfileUrl($linkedinUrl);
+        $websiteUrl = $sanitizeProfileUrl($websiteUrl);
+        $creativeUrl = $sanitizeProfileUrl($creativeUrl);
+        $otherSocialUrl = $sanitizeProfileUrl($otherSocialUrl);
+        $location = mb_substr($location, 0, 120);
+        $bio = mb_substr($bio, 0, 800);
+        $skills = mb_substr($skills, 0, 300);
 
         // Validation de l'avatar
         $allowedAvatars = [
@@ -60,6 +85,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 }
             } else {
                 $avatar = $currentUser['avatar'] ?? './img/avatar-maxime.jpg';
+            }
+        }
+
+        // Validation de la bannière (dégradé prédéfini ou image base64 ≤ 4 Mo)
+        $allowedBannerPresets = [
+            '',
+            'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #0ea5e9 100%)',
+            'linear-gradient(135deg, #0f172a 0%, #312e81 55%, #4f46e5 100%)',
+            'linear-gradient(135deg, #065f46 0%, #059669 55%, #10b981 100%)',
+            'linear-gradient(135deg, #9a3412 0%, #ea580c 55%, #f59e0b 100%)'
+        ];
+        if (!in_array($banner, $allowedBannerPresets, true)) {
+            if (preg_match('#^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$#', $banner)) {
+                if (strlen($banner) > 4200000) {
+                    $banner = $currentUser['banner'] ?? '';
+                }
+            } else {
+                $banner = $currentUser['banner'] ?? '';
             }
         }
 
@@ -113,12 +156,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
 
             $hash = password_hash($newPwd, PASSWORD_DEFAULT);
-            $stmt = $db->prepare("UPDATE users SET full_name = ?, job_title = ?, phone = ?, avatar = ?, password = ? WHERE id = ?");
-            $stmt->execute([$fullName, $role, $phone, $avatar, $hash, $currentUser['id']]);
+            $stmt = $db->prepare("UPDATE users SET full_name = ?, job_title = ?, phone = ?, avatar = ?, banner = ?, location = ?, bio = ?, skills = ?, linkedin_url = ?, website_url = ?, creative_url = ?, other_social_url = ?, password = ? WHERE id = ?");
+            $stmt->execute([$fullName, $role, $phone, $avatar, $banner, $location, $bio, $skills, $linkedinUrl, $websiteUrl, $creativeUrl, $otherSocialUrl, $hash, $currentUser['id']]);
             $msg = 'Votre profil et votre mot de passe ont été mis à jour avec succès.';
         } else {
-            $stmt = $db->prepare("UPDATE users SET full_name = ?, job_title = ?, phone = ?, avatar = ? WHERE id = ?");
-            $stmt->execute([$fullName, $role, $phone, $avatar, $currentUser['id']]);
+            $stmt = $db->prepare("UPDATE users SET full_name = ?, job_title = ?, phone = ?, avatar = ?, banner = ?, location = ?, bio = ?, skills = ?, linkedin_url = ?, website_url = ?, creative_url = ?, other_social_url = ? WHERE id = ?");
+            $stmt->execute([$fullName, $role, $phone, $avatar, $banner, $location, $bio, $skills, $linkedinUrl, $websiteUrl, $creativeUrl, $otherSocialUrl, $currentUser['id']]);
             $msg = 'Vos paramètres de compte ont été enregistrés avec succès.';
         }
 
@@ -134,7 +177,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     'full_name' => $fullName,
                     'job_title' => $role,
                     'phone' => $phone,
-                    'avatar' => $avatar
+                    'avatar' => $avatar,
+                    'banner' => $banner,
+                    'location' => $location,
+                    'bio' => $bio,
+                    'skills' => $skills,
+                    'linkedin_url' => $linkedinUrl,
+                    'website_url' => $websiteUrl,
+                    'creative_url' => $creativeUrl,
+                    'other_social_url' => $otherSocialUrl
                 ]
             ]);
             exit;
@@ -142,6 +193,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
         set_flash('success', $msg);
         header('Location: dashboard.php?tab=tab-parametres');
+        exit;
+    } elseif ($_POST['action'] === 'send_support_ticket') {
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+        if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+            if ($isAjax) {
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'error' => 'Session expirée. Veuillez actualiser et réessayer.']);
+                exit;
+            }
+            set_flash('error', 'Session expirée. Veuillez actualiser et réessayer.');
+            header('Location: dashboard.php?tab=tab-contact');
+            exit;
+        }
+
+        $contactName = trim((string)($_POST['name'] ?? $currentUser['full_name']));
+        $contactEmail = trim((string)($_POST['email'] ?? $currentUser['email']));
+        $contactSubject = trim((string)($_POST['subject'] ?? 'Question générale'));
+        $contactMessage = trim((string)($_POST['message'] ?? ''));
+
+        if (mb_strlen($contactName) < 2 || mb_strlen($contactMessage) < 5) {
+            $err = 'Veuillez indiquer votre nom et rédiger un message clair (au moins 5 caractères).';
+            if ($isAjax) {
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'error' => $err]);
+                exit;
+            }
+            set_flash('error', $err);
+            header('Location: dashboard.php?tab=tab-contact');
+            exit;
+        }
+
+        $stmt = $db->prepare("
+            INSERT INTO support_tickets (user_id, name, email, subject, message, status)
+            VALUES (?, ?, ?, ?, ?, 'open')
+        ");
+        $stmt->execute([
+            (int)$currentUser['id'],
+            mb_substr($contactName, 0, 120),
+            mb_substr($contactEmail, 0, 180),
+            mb_substr($contactSubject, 0, 160),
+            mb_substr($contactMessage, 0, 2000)
+        ]);
+
+        $okMsg = 'Votre message a bien été envoyé ! Notre équipe One Vision vous répondra rapidement.';
+        if ($isAjax) {
+            header('Content-Type: application/json');
+            echo json_encode(['success' => true, 'message' => $okMsg]);
+            exit;
+        }
+        set_flash('success', $okMsg);
+        header('Location: dashboard.php?tab=tab-contact');
         exit;
     } elseif ($_POST['action'] === 'trigger_recurring_charge') {
         if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
@@ -449,13 +551,15 @@ foreach ($plans as $p) {
 $animateurPlan = $indexedPlans['animateur'] ?? null;
 $membrePlan = $indexedPlans['membre'] ?? null;
 $userPayments = get_user_payments_history($userId);
+$formationsCount = (int)$db->query("SELECT COUNT(*) FROM formations")->fetchColumn();
+$customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resources")->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Espace Membre & Dashboard — One Vision Community</title>
+  <title>Espace Membre et Dashboard — One Vision Community</title>
   <meta name="description" content="Votre espace membre One Vision Community. Accédez aux sessions live hebdomadaires, replays HD, salons d'échanges et ressources exclusives.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
 
@@ -464,13 +568,27 @@ $userPayments = get_user_payments_history($userId);
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=11">
+  <link rel="stylesheet" href="./css/style.css?v=22">
   <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token()) ?>">
   <script>
     window.IS_LIVE_HOST = <?= $isLiveHost ? 'true' : 'false' ?>;
     window.CURRENT_USER_NAME = <?= json_encode($currentUser['full_name']) ?>;
     window.CURRENT_USER_AVATAR = <?= json_encode($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>;
     window.CURRENT_USER_ID = <?= (int)$currentUser['id'] ?>;
+    window.OV_CURRENT_USER_PROFILE = <?= json_encode([
+        'full_name' => $currentUser['full_name'] ?? '',
+        'job_title' => $currentUser['job_title'] ?? '',
+        'phone' => $currentUser['phone'] ?? '',
+        'avatar' => $currentUser['avatar'] ?? './img/avatar-maxime.jpg',
+        'banner' => $currentUser['banner'] ?? '',
+        'location' => $currentUser['location'] ?? 'Paris, France',
+        'bio' => $currentUser['bio'] ?? '',
+        'skills' => $currentUser['skills'] ?? '',
+        'linkedin_url' => $currentUser['linkedin_url'] ?? '',
+        'website_url' => $currentUser['website_url'] ?? '',
+        'creative_url' => $currentUser['creative_url'] ?? '',
+        'other_social_url' => $currentUser['other_social_url'] ?? ''
+    ]) ?>;
   </script>
   <style>
     /* Styles pour la modération et l'épinglage du Chat Live */
@@ -611,20 +729,13 @@ $userPayments = get_user_payments_history($userId);
   <!-- TOPBAR DU DASHBOARD -->
   <header class="dash-topbar">
     <div class="dash-topbar-left">
-      <a href="index.php" class="logo" aria-label="One Vision Community">
+      <a href="#" class="logo" id="dashLogoHomeLink" aria-label="One Vision Community — Tableau de bord">
 
         <div class="logo-text">
           <span class="logo-brand"><span class="logo-one-script">One</span> Vision</span>
           <span class="logo-sub">Community</span>
         </div>
       </a>
-
-      <!-- Badge Live en cours -->
-      <div class="dash-live-indicator" id="topbarLiveBadge" style="cursor:pointer;" data-target-tab="tab-lives" title="Accéder directement au Live en cours">
-        <span class="pulse-live-dot"></span>
-        <span class="live-text-main">EN DIRECT</span>
-        <span class="live-text-sub">• Mastermind Q&A (142 connectés)</span>
-      </div>
     </div>
 
     <div class="dash-topbar-right">
@@ -644,13 +755,6 @@ $userPayments = get_user_payments_history($userId);
             <button type="button" class="mark-read-btn" id="markAllReadBtn">Tout marquer comme lu</button>
           </div>
           <div class="dropdown-list" id="notifDropdownList">
-            <div class="dropdown-item unread" data-target-tab="tab-lives" style="cursor:pointer;" title="Rejoindre le Live Mastermind">
-              <span class="dropdown-dot"></span>
-              <div class="dropdown-item-content">
-                <p class="dropdown-item-title">🔴 <strong>Nouveau Live en cours</strong> : Mastermind Q&A en direct avec Cyril</p>
-                <span class="dropdown-item-time">En ce moment • Cliquer pour rejoindre</span>
-              </div>
-            </div>
             <div class="dropdown-item unread" data-target-tab="tab-salons" style="cursor:pointer;" title="Voir le salon">
               <span class="dropdown-dot"></span>
               <div class="dropdown-item-content">
@@ -667,33 +771,20 @@ $userPayments = get_user_payments_history($userId);
             </div>
             <div class="dropdown-item" data-target-tab="tab-ressources" style="cursor:pointer;" title="Accéder aux ressources">
               <div class="dropdown-item-content">
-                <p class="dropdown-item-title">📥 <strong>Nouveau modèle ajouté</strong> : Contrat de Prestation Freelance 2026 (.DOCX & .PDF)</p>
+                <p class="dropdown-item-title">📥 <strong>Nouveau modèle ajouté</strong> : Contrat de Prestation Freelance 2026 (.DOCX et .PDF)</p>
                 <span class="dropdown-item-time">Hier à 18h30</span>
-              </div>
-            </div>
-            <div class="dropdown-item" data-target-tab="tab-calendrier" style="cursor:pointer;" title="Voir le calendrier">
-              <div class="dropdown-item-content">
-                <p class="dropdown-item-title">📅 <strong>Rappel Session</strong> : Masterclass Prospection B2B demain à 19h00</p>
-                <span class="dropdown-item-time">Hier à 14h00</span>
-              </div>
-            </div>
-            <div class="dropdown-item" data-target-tab="tab-lives" style="cursor:pointer;" title="Voir le replay">
-              <div class="dropdown-item-content">
-                <p class="dropdown-item-title">🎬 <strong>Replay disponible</strong> : Session Négociation & Closing High-Ticket</p>
-                <span class="dropdown-item-time">Il y a 2 jours</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Profil Utilisateur & Menu Déroulant (au bout à droite) -->
+      <!-- Profil Utilisateur et Menu Déroulant (au bout à droite) -->
       <div class="dash-user-dropdown-wrapper">
         <button type="button" class="dash-user-pill" id="dashUserDropdownTrigger" aria-expanded="false" title="Mon Compte">
           <img src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="Photo profil" class="dash-user-avatar" id="dashAvatar">
           <div class="dash-user-meta">
             <span class="dash-user-name" id="dashUserName"><?= htmlspecialchars($currentUser['full_name']) ?></span>
-            <span class="dash-user-badge"><?= $isOwnerUser ? '👑 Propriétaire' : ($isAdminDelegue ? '🛡️ Admin Délégué' : ($isAnimateur ? '🌟 Animateur' : '💼 Membre Actif')) ?></span>
           </div>
           <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="6 9 12 15 18 9"></polyline>
@@ -756,6 +847,14 @@ $userPayments = get_user_payments_history($userId);
             <span>Paramètres du compte</span>
           </button>
 
+          <button type="button" class="user-dropdown-item" id="menuItemContact">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span>Nous contacter</span>
+          </button>
+
           <div class="user-dropdown-divider"></div>
 
           <a href="logout.php?token=<?= urlencode(csrf_token()) ?>" class="user-dropdown-item item-danger" id="dashLogoutBtn" style="text-decoration:none; display:flex; align-items:center; gap:0.5rem;">
@@ -778,28 +877,8 @@ $userPayments = get_user_payments_history($userId);
     <aside class="dash-sidebar">
       <nav class="dash-nav">
         <div class="dash-nav-section-label">Espace Collaboratif</div>
-        
-        <button type="button" class="dash-nav-item active" data-dash-tab="tab-lives">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="23 7 16 12 23 17 23 7"></polygon>
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-          </svg>
-          <span>Lives & Masterminds</span>
-          <span class="nav-counter live-count">Live</span>
-        </button>
 
-        <button type="button" class="dash-nav-item" data-dash-tab="tab-calendrier">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span>Calendrier des Lives</span>
-          <span class="nav-counter" style="background:#e0f2fe;color:#0369a1;">5</span>
-        </button>
-
-        <button type="button" class="dash-nav-item" data-dash-tab="tab-salons">
+        <button type="button" class="dash-nav-item active" data-dash-tab="tab-salons">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
@@ -815,8 +894,8 @@ $userPayments = get_user_payments_history($userId);
             <line x1="16" y1="17" x2="8" y2="17"></line>
             <polyline points="10 9 9 9 8 9"></polyline>
           </svg>
-          <span>Modèles & Outils</span>
-          <span class="nav-counter">3</span>
+          <span>Modèles et Outils</span>
+          <span class="nav-counter" id="resourcesNavCount"><?= 3 + $customResourcesCount ?></span>
         </button>
 
         <button type="button" class="dash-nav-item" data-dash-tab="tab-reseau">
@@ -826,8 +905,16 @@ $userPayments = get_user_payments_history($userId);
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          <span>Membres & Réseau</span>
-          <span class="nav-counter" style="white-space:nowrap;padding:0.2rem 0.5rem;font-size:0.75rem;">1 240</span>
+          <span style="white-space:nowrap;">Membres et Réseau</span>
+        </button>
+
+        <button type="button" class="dash-nav-item" data-dash-tab="tab-formation" id="navItemFormation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+          </svg>
+          <span style="white-space:nowrap;">Ressources vidéo</span>
+          <span class="nav-counter" id="formationNavCount" style="background:#dbeafe;color:#1d4ed8;font-weight:700;"><?= $formationsCount ?></span>
         </button>
 
         <div class="dash-nav-section-label" style="margin-top:1.25rem;">Mon Espace</div>
@@ -840,15 +927,6 @@ $userPayments = get_user_payments_history($userId);
           <span>Espace Animateur</span>
           <span class="nav-counter" style="background:#fef3c7;color:#b45309;font-weight:700;">★ Host</span>
         </a>
-        <?php else: ?>
-        <a href="abonnements.php" class="dash-nav-item" style="text-decoration:none;opacity:0.85;" title="Réservé aux Animateurs — cliquez pour découvrir la formule">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Espace Animateur</span>
-          <span class="nav-counter" style="background:#fee2e2;color:#991b1b;">🔒</span>
-        </a>
         <?php endif; ?>
 
         <button type="button" class="dash-nav-item" data-dash-tab="tab-compte" id="sideNavAbonnement">
@@ -859,16 +937,6 @@ $userPayments = get_user_payments_history($userId);
           <span>Mon Abonnement</span>
         </button>
 
-        <a href="questionnaire.php" class="dash-nav-item" style="text-decoration:none;" title="Voir ou modifier le questionnaire d'onboarding">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <polyline points="9 15 11 17 15 13"></polyline>
-          </svg>
-          <span>Mon Questionnaire</span>
-          <span class="nav-counter" style="background:#e0e7ff;color:#3730a3;font-weight:700;">13 Q</span>
-        </a>
-
         <?php if ($isAdminUser): ?>
         <div class="dash-nav-section-label" style="margin-top:1.5rem;color:#d97706;font-weight:700;">Administration</div>
         <a href="admin/index.php" class="dash-nav-item" style="text-decoration:none;border-left: 2px solid #f59e0b;">
@@ -878,33 +946,18 @@ $userPayments = get_user_payments_history($userId);
             <rect x="14" y="14" width="7" height="7"></rect>
             <rect x="3" y="14" width="7" height="7"></rect>
           </svg>
-          <span>Gestion & Délégation</span>
+          <span>Gestion et Délégation</span>
           <span class="nav-counter" style="background:#fef3c7;color:#b45309;font-weight:700;">Admin</span>
         </a>
         <button type="button" class="dash-nav-item" data-dash-tab="tab-admin" style="border-left: 2px solid #f59e0b;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
           </svg>
-          <span>Support & Commandes</span>
+          <span>Support et Commandes</span>
           <span class="nav-counter" style="background:#fef3c7;color:#b45309;font-weight:700;"><?= count($adminTickets) ?></span>
         </button>
         <?php endif; ?>
       </nav>
-
-      <!-- Bouton Contact WhatsApp Direct (en bas de la sidebar) -->
-      <div class="dash-sidebar-footer">
-        <a href="https://wa.me/33600000000?text=Bonjour%20One%20Vision,%20j'ai%20une%20question%20concernant%20mon%20espace%20membre" target="_blank" rel="noopener noreferrer" class="dash-whatsapp-btn" id="sidebarWhatsappBtn" title="Contacter l'équipe One Vision sur WhatsApp">
-          <div class="whatsapp-icon-circle">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.979-.275-.1-.475-.15-.675.15-.2.3-.775.978-.95 1.178-.175.2-.351.225-.651.075s-1.267-.467-2.414-1.49c-.893-.795-1.496-1.777-1.671-2.077-.175-.3-.019-.462.13-.611.136-.134.301-.35.451-.525.15-.175.2-.3.3-.5.1-.2.05-.375-.025-.525s-.675-1.625-.925-2.225c-.244-.584-.492-.505-.675-.514-.175-.009-.375-.009-.575-.009s-.525.075-.8.375c-.275.3-1.05 1.026-1.05 2.502s1.075 2.901 1.225 3.101c.15.2 2.115 3.23 5.124 4.53 3.01 1.3 3.01.867 3.56.817.55-.05 1.78-.727 2.03-1.428.25-.701.25-1.302.175-1.428-.075-.125-.275-.2-.575-.35zM12 2C6.48 2 2 6.48 2 12c0 1.95.56 3.77 1.53 5.31L2 22l4.83-1.5c1.48.91 3.23 1.5 5.17 1.5 5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18.2c-1.68 0-3.24-.52-4.54-1.42l-.33-.23-3.37 1.05 1.07-3.28-.24-.35C3.62 14.65 3.1 13.37 3.1 12c0-4.91 3.99-8.9 8.9-8.9s8.9 3.99 8.9 8.9-3.99 8.9-8.9 8.9z"/>
-            </svg>
-          </div>
-          <div class="whatsapp-btn-meta">
-            <span class="whatsapp-btn-title">Support WhatsApp</span>
-            <span class="whatsapp-btn-sub">Assistance directe 7j/7</span>
-          </div>
-        </a>
-      </div>
     </aside>
 
     <!-- ZONE PRINCIPALE DE CONTENU -->
@@ -912,14 +965,14 @@ $userPayments = get_user_payments_history($userId);
       <?= render_flash() ?>
       
       <!-- ======================================================================
-           ONGLET 1 : LIVES & MASTERMINDS (VUE PAR DÉFAUT)
+           ONGLET 1 : LIVES et MASTERMINDS (VUE PAR DÉFAUT)
            ====================================================================== -->
-      <section id="tab-lives" class="dash-tab-content active">
+      <section id="tab-lives" class="dash-tab-content">
         
         <!-- En-tête de la section -->
         <div class="dash-section-header">
           <div>
-            <h1 class="dash-title">Session Live & Mastermind Hebdomadaire</h1>
+            <h1 class="dash-title">Session Live et Mastermind Hebdomadaire</h1>
             <p class="dash-desc">Participez aux échanges en visio HD, posez vos questions en direct et consultez les replays complets.</p>
           </div>
           <div class="dash-header-actions">
@@ -932,7 +985,7 @@ $userPayments = get_user_payments_history($userId);
         <!-- GRANDE SALLE DU LIVE EN COURS (VIDEO STREAM + CHAT INTERACTIF) -->
         <div class="dash-live-room-grid">
           
-          <!-- Lecteur Vidéo Principal avec Contrôles & Égaliseur Animé -->
+          <!-- Lecteur Vidéo Principal avec Contrôles et Égaliseur Animé -->
           <div class="dash-player-wrapper">
             <div class="dash-video-screen" id="liveScreenBox">
               <img src="./img/feature-lives.jpg" alt="Diffusion Mastermind en direct" class="dash-video-poster" id="liveVideoPoster">
@@ -1000,7 +1053,7 @@ $userPayments = get_user_payments_history($userId);
                     <img src="./img/avatar-cyril.jpg" alt="Cyril D." class="speaker-avatar">
                     <div>
                       <div class="speaker-name">Cyril D. (Intervenant) <span class="speaker-live-pill">Direct</span></div>
-                      <div class="speaker-role">Coach Business & Mentor Vente • One Vision</div>
+                      <div class="speaker-role">Coach Business et Mentor Vente • One Vision</div>
                     </div>
                   </div>
                   <div class="overlay-live-indicator">
@@ -1079,7 +1132,7 @@ $userPayments = get_user_payments_history($userId);
             <div class="player-toolbar">
               <div class="toolbar-info">
                 <strong>Session en cours • Mercredi 19h00 à 20h30</strong>
-                <span>Replay HD disponible dès 21h00 avec la synthèse écrite & la fiche pratique</span>
+                <span>Replay HD disponible dès 21h00 avec la synthèse écrite et la fiche pratique</span>
               </div>
               <div class="toolbar-actions">
                 <button type="button" class="btn btn-primary btn-sm" id="btnViewNotesModal">
@@ -1287,7 +1340,7 @@ $userPayments = get_user_payments_history($userId);
         <!-- REPLAYS POPULAIRES DISPONIBLES EN HD -->
         <div class="dash-sub-block" style="margin-top:2.5rem;">
           <div class="sub-block-header">
-            <h2 class="dash-sub-title">Replays HD & Masterclasses Archivées</h2>
+            <h2 class="dash-sub-title">Replays HD et Masterclasses Archivées</h2>
             <span class="sub-badge-count">36 sessions complètes</span>
           </div>
 
@@ -1295,7 +1348,7 @@ $userPayments = get_user_payments_history($userId);
             <div class="replay-card" 
                  data-replay-id="1"
                  data-replay-title="Comment structurer et tarifer son accompagnement à 2 000€+" 
-                 data-replay-cat="Vente & Offres" 
+                 data-replay-cat="Vente et Offres" 
                  data-replay-host="Cyril D." 
                  data-replay-views="468" 
                  data-replay-duration="1h 18min"
@@ -1307,7 +1360,7 @@ $userPayments = get_user_payments_history($userId);
                 <div class="replay-play-icon">▶</div>
               </div>
               <div class="replay-body">
-                <span class="replay-cat">Vente & Offres</span>
+                <span class="replay-cat">Vente et Offres</span>
                 <h4 class="replay-title">Comment structurer et tarifer son accompagnement à 2 000€+</h4>
                 <p class="replay-meta">Par Cyril D. • 468 vues • Modèle de contrat inclus</p>
               </div>
@@ -1360,12 +1413,12 @@ $userPayments = get_user_payments_history($userId);
       </section>
 
       <!-- ======================================================================
-           ONGLET 2 : CALENDRIER DES LIVES & SESSIONS
+           ONGLET 2 : CALENDRIER DES LIVES et SESSIONS
            ====================================================================== -->
       <section id="tab-calendrier" class="dash-tab-content">
         <div class="dash-section-header">
           <div>
-            <h1 class="dash-title">Calendrier des Sessions & Lives</h1>
+            <h1 class="dash-title">Calendrier des Sessions et Lives</h1>
             <p class="dash-desc">Découvrez l'agenda des prochains masterminds, ateliers de co-working et sessions de questions/réponses en direct.</p>
           </div>
           <div class="dash-header-actions">
@@ -1472,15 +1525,12 @@ $userPayments = get_user_payments_history($userId);
       <!-- ======================================================================
            ONGLET 3 : SALONS D'ÉCHANGE DE LA COMMUNAUTÉ
            ====================================================================== -->
-      <section id="tab-salons" class="dash-tab-content">
+      <section id="tab-salons" class="dash-tab-content active">
         <div class="dash-section-header">
           <div>
-            <h1 class="dash-title" id="salonMainTitle">Salons d'Échanges & Entraide</h1>
+            <h1 class="dash-title" id="salonMainTitle">Salons d'Échanges et Entraide</h1>
             <p class="dash-desc">Échangez librement avec plus de 1 200 pairs. Pas d'algorithme, que de l'entraide directe et productive.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnOpenNewSalonModal">
-            + Créer un salon <span style="font-size:0.75rem;opacity:0.9;margin-left:4px;background:rgba(255,255,255,0.2);padding:2px 6px;border-radius:12px;">👑 Admin</span>
-          </button>
         </div>
 
         <div class="salons-layout">
@@ -1494,7 +1544,7 @@ $userPayments = get_user_payments_history($userId);
             <div class="channel-item" data-channel="victoires"># 🎉 victoires-et-bilans</div>
           </div>
 
-          <!-- Fil de discussion actif & Compositeur -->
+          <!-- Fil de discussion actif et Compositeur -->
           <div class="salons-main-column">
             <div class="salon-feed" id="salonFeedContainer">
               <!-- Chargé et géré dynamiquement par JavaScript avec réponses imbriquées et interactions -->
@@ -1505,7 +1555,13 @@ $userPayments = get_user_payments_history($userId);
               <form id="inlineSalonPostForm" class="salon-inline-form">
                 <img src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="<?= htmlspecialchars($currentUser['full_name']) ?>" class="composer-avatar" id="salonComposerAvatar" data-user-name="<?= htmlspecialchars($currentUser['full_name']) ?>" data-user-role="<?= htmlspecialchars($currentUser['job_title'] ?: 'Membre') ?>">
                 <div class="composer-input-wrap">
-                  <textarea id="inlineSalonPostInput" placeholder="Partager un message, poser une question ou donner un retour dans ce salon..." rows="2" required></textarea>
+                  <!-- Aperçu d'un message cité / repris en référence -->
+                  <div id="salonQuotePreviewBox" class="salon-quote-composer-bar" style="display:none;">
+                    <div class="salon-quote-composer-text" id="salonQuotePreviewText"></div>
+                    <button type="button" class="salon-quote-composer-close" id="btnCancelSalonQuote" title="Annuler la citation">&times;</button>
+                  </div>
+
+                  <textarea id="inlineSalonPostInput" placeholder="Partager un message, un lien (YouTube ou site web), ou joindre une photo PNG/JPG..." rows="2"></textarea>
                   
                   <!-- Aperçu de l'image jointe -->
                   <div id="salonImageAttachmentPreview" class="attachment-preview-box" style="display:none;">
@@ -1539,11 +1595,14 @@ $userPayments = get_user_payments_history($userId);
                       <button type="button" class="btn-composer-tool" id="btnToggleSalonEmoji" title="Insérer un émoji">
                         <span>😊 Émoji</span>
                       </button>
-                      <label for="salonImageFileInput" class="btn-composer-tool" id="btnAttachSalonImage" title="Joindre une image (PNG, JPG, WEBP)">
+                      <label for="salonImageFileInput" class="btn-composer-tool" id="btnAttachSalonImage" title="Joindre une photo (PNG, JPG, WEBP — max 3 Mo)">
                         <span>🖼️ Image</span>
-                        <input type="file" id="salonImageFileInput" accept="image/*" style="display:none;">
+                        <input type="file" id="salonImageFileInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
                       </label>
-                      <span class="composer-hint">💡 Entraide bienveillante & sans pitch</span>
+                      <button type="button" class="btn-composer-tool" id="btnInsertSalonLink" title="Insérer un lien web ou un lien vidéo YouTube">
+                        <span>🔗 Lien</span>
+                      </button>
+                      <span class="composer-hint">💡 Photos (PNG/JPG) et liens autorisés</span>
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm">
                       <span>💬 Publier dans le salon</span>
@@ -1557,31 +1616,41 @@ $userPayments = get_user_payments_history($userId);
       </section>
 
       <!-- ======================================================================
-           ONGLET 4 : RESSOURCES & MODÈLES OFFERTS
+           ONGLET 4 : RESSOURCES et MODÈLES OFFERTS
            ====================================================================== -->
       <section id="tab-ressources" class="dash-tab-content">
         <div class="dash-section-header">
           <div>
-            <h1 class="dash-title">Modèles, Trames & Boîte à Outils</h1>
-            <p class="dash-desc">Tous les documents prêts à l'emploi inclus avec votre adhésion de 9€/mois. Téléchargement direct et immédiat.</p>
+            <h1 class="dash-title">Modèles, Trames et Boîte à Outils</h1>
+            <p class="dash-desc">Documents prêts à l'emploi et outils partagés par la communauté. Téléchargement direct ou ajout de vos propres modèles.</p>
           </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddResourceModal" style="padding:0.48rem 0.95rem; font-size:0.82rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Ajouter un outil</span>
+          </button>
         </div>
 
-        <div class="resources-grid">
-          <div class="resource-card">
-            <div class="resource-icon">📄</div>
+        <div class="resources-grid" id="resourcesGrid">
+          <div class="resource-card builtin-resource-card">
+            <div class="resource-cover">
+              <span class="resource-type-badge">PDF • DOCX</span>
+              <div class="resource-cover-icon">📄</div>
+            </div>
             <div class="resource-info">
-              <h3 class="resource-title">Modèle de Contrat de Prestation Freelance</h3>
-              <p class="resource-desc">Rédigé et validé par un juriste spécialisé web & coaching. Clauses de propriété intellectuelle et de paiement sécurisé.</p>
-              <div class="resource-meta">Formats .PDF & .DOCX disponibles • 240 Ko • Modèle complet prêt à l'emploi</div>
+              <h3 class="resource-title">Contrat de Prestation Freelance</h3>
+              <p class="resource-desc">Validé par un juriste web et coaching. Clauses IP et paiement sécurisé.</p>
+              <div class="resource-meta">240 Ko • Modèle officiel</div>
             </div>
             <div class="resource-download-actions">
               <div class="split-download-group">
                 <button type="button" class="btn btn-primary btn-sm btn-split-main btn-download-res" data-res="contrat" data-ext="pdf" title="Télécharger la version standard (.PDF)">
-                  <span>📥 Télécharger (.PDF)</span>
+                  <span>Télécharger</span>
                 </button>
                 <button type="button" class="btn btn-primary btn-sm btn-split-toggle" aria-expanded="false" title="Choisir un autre format (Word .docx, PDF)">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
                 </button>
@@ -1590,14 +1659,14 @@ $userPayments = get_user_payments_history($userId);
                     <span class="split-icon">📄</span>
                     <div class="split-text">
                       <strong>Version .PDF</strong>
-                      <small>Prêt à signer ou imprimer (240 Ko)</small>
+                      <small>Prêt à signer (240 Ko)</small>
                     </div>
                   </button>
                   <button type="button" class="split-menu-item btn-download-res" data-res="contrat" data-ext="docx">
                     <span class="split-icon">📝</span>
                     <div class="split-text">
                       <strong>Version Word (.docx)</strong>
-                      <small>Modifiable, clauses personnalisables</small>
+                      <small>Modifiable</small>
                     </div>
                   </button>
                 </div>
@@ -1605,20 +1674,23 @@ $userPayments = get_user_payments_history($userId);
             </div>
           </div>
 
-          <div class="resource-card">
-            <div class="resource-icon">🎯</div>
+          <div class="resource-card builtin-resource-card">
+            <div class="resource-cover cover-indigo">
+              <span class="resource-type-badge">PDF • DOCX</span>
+              <div class="resource-cover-icon">🎯</div>
+            </div>
             <div class="resource-info">
-              <h3 class="resource-title">Trame d'Appel Découverte & Closing Éthique</h3>
-              <p class="resource-desc">Le script étape par étape en 6 phases pour qualifier les prospects et closer sans paraître insistant.</p>
-              <div class="resource-meta">Formats .PDF & .DOCX disponibles • 180 Ko • Guide pratique & scripts mot-à-mot</div>
+              <h3 class="resource-title">Trame d'Appel et Closing Éthique</h3>
+              <p class="resource-desc">Script en 6 phases pour qualifier vos prospects et conclure naturellement.</p>
+              <div class="resource-meta">180 Ko • Guide pratique</div>
             </div>
             <div class="resource-download-actions">
               <div class="split-download-group">
                 <button type="button" class="btn btn-primary btn-sm btn-split-main btn-download-res" data-res="trame" data-ext="pdf" title="Télécharger la fiche (.PDF)">
-                  <span>📥 Télécharger (.PDF)</span>
+                  <span>Télécharger</span>
                 </button>
                 <button type="button" class="btn btn-primary btn-sm btn-split-toggle" aria-expanded="false" title="Choisir un autre format (Word .docx, PDF)">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
                 </button>
@@ -1627,14 +1699,14 @@ $userPayments = get_user_payments_history($userId);
                     <span class="split-icon">🎯</span>
                     <div class="split-text">
                       <strong>Version .PDF</strong>
-                      <small>Fiche mémo 6 phases (180 Ko)</small>
+                      <small>Fiche 6 phases (180 Ko)</small>
                     </div>
                   </button>
                   <button type="button" class="split-menu-item btn-download-res" data-res="trame" data-ext="docx">
                     <span class="split-icon">📝</span>
                     <div class="split-text">
                       <strong>Version Word (.docx)</strong>
-                      <small>Trame modifiable avec vos offres</small>
+                      <small>Trame modifiable</small>
                     </div>
                   </button>
                 </div>
@@ -1642,20 +1714,23 @@ $userPayments = get_user_payments_history($userId);
             </div>
           </div>
 
-          <div class="resource-card">
-            <div class="resource-icon">📊</div>
+          <div class="resource-card builtin-resource-card">
+            <div class="resource-cover cover-emerald">
+              <span class="resource-type-badge">PDF • CSV</span>
+              <div class="resource-cover-icon">📊</div>
+            </div>
             <div class="resource-info">
-              <h3 class="resource-title">Simulateur de Rentabilité & Tarifs Horaires</h3>
-              <p class="resource-desc">Calculateur automatisé pour déterminer son TJM et le prix de ses packages de coaching/prestations.</p>
-              <div class="resource-meta">Formats .PDF (Guide) & .CSV / Excel disponibles • Formules automatiques</div>
+              <h3 class="resource-title">Simulateur de Rentabilité et TJM</h3>
+              <p class="resource-desc">Calculateur automatisé pour fixer votre TJM et vos forfaits de prestation.</p>
+              <div class="resource-meta">Excel / .CSV • Formules auto</div>
             </div>
             <div class="resource-download-actions">
               <div class="split-download-group">
                 <button type="button" class="btn btn-primary btn-sm btn-split-main btn-download-res" data-res="simulateur" data-ext="pdf" title="Télécharger le guide (.PDF)">
-                  <span>📥 Télécharger (.PDF)</span>
+                  <span>Télécharger</span>
                 </button>
                 <button type="button" class="btn btn-primary btn-sm btn-split-toggle" aria-expanded="false" title="Choisir un autre format (Tableur Excel / .CSV, PDF)">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
                 </button>
@@ -1663,15 +1738,15 @@ $userPayments = get_user_payments_history($userId);
                   <button type="button" class="split-menu-item btn-download-res" data-res="simulateur" data-ext="pdf">
                     <span class="split-icon">📄</span>
                     <div class="split-text">
-                      <strong>Guide Méthodologique (.pdf)</strong>
-                      <small>Formules & méthode de calcul TJM</small>
+                      <strong>Guide (.pdf)</strong>
+                      <small>Méthode de calcul TJM</small>
                     </div>
                   </button>
                   <button type="button" class="split-menu-item btn-download-res" data-res="simulateur" data-ext="csv">
                     <span class="split-icon">📊</span>
                     <div class="split-text">
-                      <strong>Tableur Excel / .CSV</strong>
-                      <small>Matrice de calcul dynamique</small>
+                      <strong>Tableur (.CSV)</strong>
+                      <small>Matrice dynamique</small>
                     </div>
                   </button>
                 </div>
@@ -1684,7 +1759,7 @@ $userPayments = get_user_payments_history($userId);
           <div class="resources-bottom-content">
             <span class="resources-bottom-icon">🔒</span>
             <div>
-              <strong>Documents & Outils Officiels One Vision Community</strong>
+              <strong>Documents et Outils Officiels One Vision Community</strong>
               <p>Tous les modèles et tableurs sont révisés par nos experts partenaires et 100% exploitables pour votre activité commerciale.</p>
             </div>
           </div>
@@ -1700,6 +1775,9 @@ $userPayments = get_user_payments_history($userId);
             <h1 class="dash-title">Annuaire des Membres Actifs</h1>
             <p class="dash-desc">Découvrez les profils de la communauté, trouvez vos partenaires de projet et échangez directement.</p>
           </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnViewMyProfileFromDir">
+            <span>Voir mon profil</span>
+          </button>
         </div>
 
         <div class="members-directory-grid">
@@ -1712,7 +1790,7 @@ $userPayments = get_user_payments_history($userId);
               </div>
             </div>
             <h3 class="member-card-name">Aurore M.</h3>
-            <span class="member-card-role">Fondatrice Studio Créatif & DA</span>
+            <span class="member-card-role">Fondatrice Studio Créatif et DA</span>
             <p class="member-card-bio">Spécialiste en identité visuelle premium et branding haut de gamme pour consultants et créateurs.</p>
             <div class="member-card-actions-group">
               <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="aurore">
@@ -1733,13 +1811,13 @@ $userPayments = get_user_payments_history($userId);
               </div>
             </div>
             <h3 class="member-card-name">Cyril D.</h3>
-            <span class="member-card-role">Coach Business & Mentor High-Ticket</span>
+            <span class="member-card-role">Coach Business et Mentor High-Ticket</span>
             <p class="member-card-bio">Aide les indépendants à packager leurs offres à haute valeur ajoutée (2 000€+) et closer sans pression.</p>
             <div class="member-card-actions-group">
               <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="cyril">
                 👤 Voir le profil
               </button>
-              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Cyril D." data-member-role="Coach Business & Mentor" data-member-avatar="./img/avatar-cyril.jpg">
+              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Cyril D." data-member-role="Coach Business et Mentor" data-member-avatar="./img/avatar-cyril.jpg">
                 ✉️ Message
               </button>
             </div>
@@ -1754,13 +1832,13 @@ $userPayments = get_user_payments_history($userId);
               </div>
             </div>
             <h3 class="member-card-name">Florian L.</h3>
-            <span class="member-card-role">Stratégie B2B & Prospection</span>
+            <span class="member-card-role">Stratégie B2B et Prospection</span>
             <p class="member-card-bio">Accompagnement sur les tunnels de vente, la génération de rendez-vous et la conversion LinkedIn.</p>
             <div class="member-card-actions-group">
               <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="florian">
                 👤 Voir le profil
               </button>
-              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Florian L." data-member-role="Stratégie B2B & Prospection" data-member-avatar="./img/avatar-florian.jpg">
+              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Florian L." data-member-role="Stratégie B2B et Prospection" data-member-avatar="./img/avatar-florian.jpg">
                 ✉️ Message
               </button>
             </div>
@@ -1775,18 +1853,58 @@ $userPayments = get_user_payments_history($userId);
               </div>
             </div>
             <h3 class="member-card-name">Sarah B.</h3>
-            <span class="member-card-role">Copywriter & Formatrice</span>
+            <span class="member-card-role">Copywriter et Formatrice</span>
             <p class="member-card-bio">Création de pages de vente persuasives, de lancements par emails et de newsletters engageantes.</p>
             <div class="member-card-actions-group">
               <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="sarah">
                 👤 Voir le profil
               </button>
-              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Sarah B." data-member-role="Copywriter & Formatrice" data-member-avatar="./img/avatar-sarah.jpg">
+              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Sarah B." data-member-role="Copywriter et Formatrice" data-member-avatar="./img/avatar-sarah.jpg">
                 ✉️ Message
               </button>
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- ======================================================================
+           ONGLET 6 : FORMATIONS et VIDÉOS GRATUITES (YOUTUBE)
+           ====================================================================== -->
+      <section id="tab-formation" class="dash-tab-content">
+        <div class="dash-section-header">
+          <div>
+            <h1 class="dash-title">Ressources Vidéo</h1>
+            <p class="dash-desc">Découvrez et partagez des vidéos YouTube gratuites utiles au groupe (marketing, vente, business, productivité…). Cliquez sur une vidéo pour la visionner sur YouTube.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddFormationModal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Ajouter une ressource vidéo</span>
+          </button>
+        </div>
+
+        <div class="formations-toolbar">
+          <div class="formations-filter-pills" id="formationsCategoryPills">
+            <button type="button" class="formation-filter-pill active" data-formation-cat="all">Toutes</button>
+            <button type="button" class="formation-filter-pill" data-formation-cat="Marketing">Marketing</button>
+            <button type="button" class="formation-filter-pill" data-formation-cat="Vente et Closing">Vente et Closing</button>
+            <button type="button" class="formation-filter-pill" data-formation-cat="Business">Business</button>
+            <button type="button" class="formation-filter-pill" data-formation-cat="Productivité">Productivité</button>
+            <button type="button" class="formation-filter-pill" data-formation-cat="Création de contenu">Création de contenu</button>
+            <button type="button" class="formation-filter-pill" data-formation-cat="Autre">Autre</button>
+          </div>
+          <div class="formations-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="formationsSearchInput" class="formations-search-input" placeholder="Rechercher une vidéo...">
+          </div>
+        </div>
+
+        <div class="formations-grid" id="formationsGrid"></div>
       </section>
 
       <!-- ======================================================================
@@ -1801,7 +1919,7 @@ $userPayments = get_user_payments_history($userId);
             <span>Retour</span>
           </button>
           <div class="account-badge-pill">
-            <span>💳 Mon Abonnement & Factures</span>
+            <span>💳 Mon Abonnement et Factures</span>
           </div>
         </div>
 
@@ -1853,7 +1971,7 @@ $userPayments = get_user_payments_history($userId);
                 <?php endif; ?>
 
                 <h2 style="font-size:1.6rem; font-weight:800; color:#0f172a; margin:0 0 0.35rem 0; letter-spacing:-0.02em;">
-                  <?= ($activeSub['plan_code'] === 'animateur') ? 'Formule Animateur & Expert (Abonnement Plus)' : 'Formule Membre Standard' ?>
+                  Formule Membre Standard
                 </h2>
                 <p style="color:#64748b; font-size:0.92rem; margin:0;">
                   <?php if (!empty($subInfo['is_cancelled'])): ?>
@@ -1939,9 +2057,9 @@ $userPayments = get_user_payments_history($userId);
           </div>
         <?php endif; ?>
 
-        <!-- 3. HISTORIQUE DES FACTURES & PAIEMENTS -->
+        <!-- 3. HISTORIQUE DES FACTURES et PAIEMENTS -->
         <div class="settings-card" style="margin-top:1.5rem;">
-          <h3 style="font-size:1.15rem;font-weight:700;color:#0f172a;margin-bottom:0.4rem;">Historique de vos Paiements & Factures</h3>
+          <h3 style="font-size:1.15rem;font-weight:700;color:#0f172a;margin-bottom:0.4rem;">Historique de vos Paiements et Factures</h3>
           <p style="color:#64748b;font-size:0.88rem;margin-bottom:1.2rem;">Téléchargez vos justificatifs fiscaux et reçus officiels pour chaque échéance.</p>
           
           <div class="invoices-list" id="dashboardInvoicesList">
@@ -2001,28 +2119,56 @@ $userPayments = get_user_payments_history($userId);
            PAGE DÉDIÉE 2 : PARAMÈTRES DU COMPTE
            ====================================================================== -->
       <section id="tab-parametres" class="dash-tab-content dash-account-page">
-        <div class="account-page-topbar">
-          <button type="button" class="btn-back-to-dashboard btnBackToDashboardAction" id="btnBackFromParams" title="Retour au Dashboard">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <polyline points="15 18 9 12 15 6"></polyline>
+        <!-- Navigation horizontale des 5 rubriques des Paramètres du compte -->
+        <div class="settings-tabs-nav" id="settingsTabsNav" role="tablist" aria-label="Rubriques des paramètres du compte">
+          <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-settings-pane="pane-photo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
             </svg>
-            <span>Retour</span>
+            <span>Photo et Bannière</span>
           </button>
-        </div>
 
-        <div class="dash-section-header">
-          <div>
-            <h1 class="dash-title">Paramètres du Compte</h1>
-            <p class="dash-desc">Personnalisez votre photo de profil, votre nom de membre, vos coordonnées de contact et sécurisez votre accès.</p>
-          </div>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-pane="pane-infos">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>Informations et Contact</span>
+          </button>
+
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-pane="pane-securite">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Sécurité et Mot de passe</span>
+          </button>
+
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-pane="pane-abonnement">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+              <line x1="1" y1="10" x2="23" y2="10"></line>
+            </svg>
+            <span>Abonnement et Cotisations</span>
+          </button>
+
+          <button type="button" class="settings-tab-btn is-danger-tab" role="tab" aria-selected="false" data-settings-pane="pane-supprimer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span>Résilier et Supprimer</span>
+          </button>
         </div>
 
         <form id="accountSettingsForm" method="POST" action="dashboard.php" class="settings-form-wrapper">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="update_profile">
           <input type="hidden" name="settingsAvatar" id="settingsAvatarHidden" value="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>">
+          <input type="hidden" name="settingsBanner" id="settingsBannerHidden" value="<?= htmlspecialchars($currentUser['banner'] ?? '') ?>">
           <!-- 1. PHOTO DE PROFIL -->
-          <div class="settings-card">
+          <div class="settings-card settings-pane active" data-settings-pane-content="pane-photo">
             <h3 class="settings-card-title">Photo de Profil</h3>
             <p class="settings-card-desc">Cette photo s'affiche auprès des autres membres lors des Masterminds, dans les salons et dans vos messages.</p>
             
@@ -2065,22 +2211,58 @@ $userPayments = get_user_payments_history($userId);
                 </div>
               </div>
             </div>
+
+            <div class="settings-subsection-divider"></div>
+
+            <h3 class="settings-card-title">Bannière de Profil</h3>
+            <p class="settings-card-desc">Ajoutez une image de couverture qui s'affichera en haut de votre profil public (comme sur LinkedIn).</p>
+
+            <div class="settings-banner-editor">
+              <div class="settings-banner-preview" id="settingsBannerPreview">
+                <span class="settings-banner-preview-badge">Aperçu bannière</span>
+              </div>
+              <input type="file" id="settingsBannerInput" accept="image/png, image/jpeg, image/jpg, image/webp" style="display:none;">
+              <div class="settings-avatar-btns">
+                <label for="settingsBannerInput" class="btn btn-secondary btn-sm" id="btnUploadBanner" style="cursor:pointer;display:inline-flex;align-items:center;gap:0.4rem;margin:0;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                  <span>Changer ma bannière</span>
+                </label>
+                <button type="button" class="btn btn-outline-dash btn-sm" id="btnResetBanner">
+                  Réinitialiser
+                </button>
+              </div>
+              <span class="settings-hint">Format recommandé : paysage 1200 x 350 px (JPG, PNG, WEBP — max 3 Mo).</span>
+
+              <div class="quick-avatars-row">
+                <span class="quick-avatars-label">Ou choisir un thème rapide :</span>
+                <div class="quick-banners-list">
+                  <button type="button" class="quick-banner-item active" data-banner="linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #0ea5e9 100%)" style="background:linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #0ea5e9 100%);" title="Bleu Océan"></button>
+                  <button type="button" class="quick-banner-item" data-banner="linear-gradient(135deg, #0f172a 0%, #312e81 55%, #4f46e5 100%)" style="background:linear-gradient(135deg, #0f172a 0%, #312e81 55%, #4f46e5 100%);" title="Nuit Indigo"></button>
+                  <button type="button" class="quick-banner-item" data-banner="linear-gradient(135deg, #065f46 0%, #059669 55%, #10b981 100%)" style="background:linear-gradient(135deg, #065f46 0%, #059669 55%, #10b981 100%);" title="Émeraude Pro"></button>
+                  <button type="button" class="quick-banner-item" data-banner="linear-gradient(135deg, #9a3412 0%, #ea580c 55%, #f59e0b 100%)" style="background:linear-gradient(135deg, #9a3412 0%, #ea580c 55%, #f59e0b 100%);" title="Ambre Créatif"></button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- 2. COORDONNÉES & INFORMATIONS PERSONNELLES -->
-          <div class="settings-card">
-            <h3 class="settings-card-title">Informations Personnelles & Contact</h3>
+          <!-- 2. COORDONNÉES et INFORMATIONS PERSONNELLES -->
+          <div class="settings-card settings-pane" data-settings-pane-content="pane-infos">
+            <h3 class="settings-card-title">Informations Personnelles et Contact</h3>
             <p class="settings-card-desc">Gérez votre identité visible et votre numéro de téléphone direct pour les échanges.</p>
             
             <div class="settings-fields-grid">
               <div class="form-group">
-                <label for="settingsFullName" class="form-label">Nom complet ou Prénom & Nom *</label>
+                <label for="settingsFullName" class="form-label">Nom complet ou Prénom et Nom *</label>
                 <input type="text" id="settingsFullName" name="settingsFullName" class="form-input" value="<?= htmlspecialchars($currentUser['full_name']) ?>" required placeholder="Ex: Katahana Désiré">
               </div>
 
               <div class="form-group">
                 <label for="settingsRole" class="form-label">Activité ou Titre professionnel</label>
-                <input type="text" id="settingsRole" name="settingsRole" class="form-input" value="<?= htmlspecialchars($currentUser['job_title'] ?: 'Entrepreneur & Membre One Vision') ?>" placeholder="Ex: Entrepreneur, Développeur, Coach...">
+                <input type="text" id="settingsRole" name="settingsRole" class="form-input" value="<?= htmlspecialchars($currentUser['job_title'] ?: 'Entrepreneur et Membre One Vision') ?>" placeholder="Ex: Entrepreneur, Développeur, Coach...">
               </div>
 
               <div class="form-group">
@@ -2099,14 +2281,56 @@ $userPayments = get_user_payments_history($userId);
               <div class="form-group">
                 <label for="settingsEmail" class="form-label">Adresse Email de connexion</label>
                 <input type="email" id="settingsEmail" class="form-input" value="<?= htmlspecialchars($currentUser['email']) ?>" readonly style="background:#f8fafc;color:#64748b;cursor:not-allowed;">
-                <span class="settings-hint">L'email est lié à votre identifiant Stripe (9€/mois).</span>
+                <span class="settings-hint">L'email est lié à votre abonnement (9€/mois).</span>
+              </div>
+
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="settingsLocation" class="form-label">Ville / Localisation</label>
+                <input type="text" id="settingsLocation" name="settingsLocation" class="form-input" value="<?= htmlspecialchars($currentUser['location'] ?? 'Paris, France') ?>" placeholder="Ex : Paris, France">
+              </div>
+
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="settingsBio" class="form-label">Ce que je fais dans la vie et Activité</label>
+                <textarea id="settingsBio" name="settingsBio" class="form-input" rows="3" maxlength="800" placeholder="Présentez votre métier, votre activité et ce que vous apportez à vos clients ou à la communauté..."><?= htmlspecialchars($currentUser['bio'] ?? '') ?></textarea>
+              </div>
+
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="settingsSkills" class="form-label">Compétences clés et Domaines d'intervention (séparées par des virgules)</label>
+                <input type="text" id="settingsSkills" name="settingsSkills" class="form-input" value="<?= htmlspecialchars($currentUser['skills'] ?? '') ?>" placeholder="Ex : Marketing Digital, Vente B2B, Design, Création de contenu">
+              </div>
+            </div>
+
+            <div class="settings-subsection-divider"></div>
+
+            <h3 class="settings-card-title">Réseaux Sociaux et Liens Professionnels</h3>
+            <p class="settings-card-desc">Ajoutez vos liens (LinkedIn Pro, Site Web, Portfolio, Canal créatif) pour qu'ils apparaissent sur votre profil membre.</p>
+
+            <div class="settings-fields-grid">
+              <div class="form-group">
+                <label for="settingsLinkedin" class="form-label">LinkedIn Pro</label>
+                <input type="url" id="settingsLinkedin" name="settingsLinkedin" class="form-input" value="<?= htmlspecialchars($currentUser['linkedin_url'] ?? '') ?>" placeholder="https://www.linkedin.com/in/votre-profil">
+              </div>
+
+              <div class="form-group">
+                <label for="settingsWebsite" class="form-label">Site Web / Portfolio</label>
+                <input type="url" id="settingsWebsite" name="settingsWebsite" class="form-input" value="<?= htmlspecialchars($currentUser['website_url'] ?? '') ?>" placeholder="https://votre-portfolio.com">
+              </div>
+
+              <div class="form-group">
+                <label for="settingsCreative" class="form-label">Canal Créatif (YouTube, Instagram, Behance...)</label>
+                <input type="url" id="settingsCreative" name="settingsCreative" class="form-input" value="<?= htmlspecialchars($currentUser['creative_url'] ?? '') ?>" placeholder="https://www.youtube.com/@votre-chaine">
+              </div>
+
+              <div class="form-group">
+                <label for="settingsOtherSocial" class="form-label">Autre réseau (X, TikTok, Newsletter...)</label>
+                <input type="url" id="settingsOtherSocial" name="settingsOtherSocial" class="form-input" value="<?= htmlspecialchars($currentUser['other_social_url'] ?? '') ?>" placeholder="https://x.com/votre-compte">
               </div>
             </div>
           </div>
 
-          <!-- 3. MOT DE PASSE & SÉCURITÉ -->
-          <div class="settings-card">
-            <h3 class="settings-card-title">Sécurité & Mot de Passe</h3>
+          <!-- 3. MOT DE PASSE et SÉCURITÉ -->
+          <div class="settings-card settings-pane" data-settings-pane-content="pane-securite">
+            <h3 class="settings-card-title">Sécurité et Mot de Passe</h3>
             <p class="settings-card-desc">Modifiez votre mot de passe pour protéger votre accès à la communauté.</p>
             
             <div class="settings-fields-grid">
@@ -2128,7 +2352,7 @@ $userPayments = get_user_payments_history($userId);
           </div>
 
           <!-- 4. BOUTONS D'ACTION -->
-          <div class="settings-form-actions">
+          <div class="settings-form-actions" id="settingsFormActionsBar">
             <button type="submit" class="btn btn-primary" id="btnSaveAccountSettings" style="display:inline-flex; align-items:center; gap:0.5rem;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -2137,6 +2361,9 @@ $userPayments = get_user_payments_history($userId);
               </svg>
               <span>Enregistrer les modifications</span>
             </button>
+            <button type="button" class="btn btn-secondary" id="btnViewMyProfileFromSettings">
+              Voir mon profil public
+            </button>
             <button type="button" class="btn btn-secondary" id="btnCancelAccountSettings">
               Annuler
             </button>
@@ -2144,15 +2371,15 @@ $userPayments = get_user_payments_history($userId);
         </form>
 
                 <!-- 4. SECTION ABONNEMENT DANS LES PARAMÈTRES DU SITE -->
-        <div class="settings-card" id="settingsAbonnementSection" style="margin-top: 1.75rem; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 1.5rem;">
+        <div class="settings-card settings-pane" id="settingsAbonnementSection" data-settings-pane-content="pane-abonnement" style="border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-                <h3 class="settings-card-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">Abonnement & Cotisations</h3>
+                <h3 class="settings-card-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">Abonnement et Cotisations</h3>
               </div>
               <p class="settings-card-desc" style="margin: 0; color: #64748b; font-size: 0.88rem;">
-                Retrouvez les formules One Vision, votre abonnement en cours, l'évolution vers Animateur et vos options de résiliation.
+                Retrouvez votre formule unique à 9 €/mois, votre statut en cours, vos factures et vos options de résiliation.
               </p>
             </div>
             <div>
@@ -2190,17 +2417,12 @@ $userPayments = get_user_payments_history($userId);
             </div>
           </div>
 
-          <!-- Présentation des 2 formules disponibles -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-            <div style="border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; padding: 0.85rem 1rem;">
-              <strong style="color: #1e40af; font-size: 0.92rem; display: block; margin-bottom: 0.2rem;">Formule Membre</strong>
+          <!-- Présentation de la formule unique disponible -->
+          <div style="display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+            <div style="border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; padding: 0.95rem 1.1rem;">
+              <strong style="color: #1e40af; font-size: 0.95rem; display: block; margin-bottom: 0.2rem;">Formule Membre Unique</strong>
               <div style="color: #1d4ed8; font-size: 1.15rem; font-weight: 800; margin-bottom: 0.25rem;">9 € <span style="font-size: 0.85rem; font-weight: 500;">/ mois</span> <span style="font-size: 0.78rem; font-weight: 600; color: #059669;">(ou 89 €/an)</span></div>
-              <p style="color: #3b82f6; font-size: 0.82rem; margin: 0;">Salons d'échanges, lives hebdomadaires, replays vidéo et réseau de pairs.</p>
-            </div>
-            <div style="border: 1px solid #fed7aa; background: #fff7ed; border-radius: 10px; padding: 0.85rem 1rem;">
-              <strong style="color: #9a3412; font-size: 0.92rem; display: block; margin-bottom: 0.2rem;">Formule Animateur</strong>
-              <div style="color: #c2410c; font-size: 1.15rem; font-weight: 800; margin-bottom: 0.25rem;">24 € <span style="font-size: 0.85rem; font-weight: 500;">/ mois</span> <span style="font-size: 0.78rem; font-weight: 600; color: #059669;">(ou 239 €/an)</span></div>
-              <p style="color: #ea580c; font-size: 0.82rem; margin: 0;">Tous les avantages Membre + Espace Animateur, organisation de lives et profil certifié.</p>
+              <p style="color: #3b82f6; font-size: 0.82rem; margin: 0;">Accès complet pour tous : salons d'échange, modèles et outils, ressources vidéo et réseau de membres.</p>
             </div>
           </div>
 
@@ -2208,19 +2430,13 @@ $userPayments = get_user_payments_history($userId);
           <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="switchToTab('tab-compte')" style="display:inline-flex; align-items:center; gap:0.4rem;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-              <span>Voir le détail & mes factures</span>
+              <span>Voir le détail et mes factures</span>
             </button>
-            <?php if ($activeSub && $activeSub['plan_code'] === 'membre'): ?>
-              <button type="button" class="btn btn-primary btn-sm" onclick="switchToTab('tab-compte')" style="background: linear-gradient(135deg, #f97316, #ea580c); border: none; display:inline-flex; align-items:center; gap:0.4rem;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>
-                <span>Évoluer vers Animateur (24 €/mois)</span>
-              </button>
-            <?php endif; ?>
           </div>
         </div>
 
 <!-- 5. ZONE CRITIQUE : RÉSILIATION ET SUPPRESSION DU COMPTE -->
-        <div class="settings-card danger-zone-card" style="border: 1.5px solid #fecaca; background: #fff5f5; margin-top: 1.75rem; border-radius: 16px; padding: 1.5rem;">
+        <div class="settings-card danger-zone-card settings-pane" data-settings-pane-content="pane-supprimer" style="border: 1.5px solid #fecaca; background: #fff5f5; border-radius: 16px; padding: 1.5rem;">
           <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;">
             <div style="max-width: 600px;">
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
@@ -2269,9 +2485,6 @@ $userPayments = get_user_payments_history($userId);
             </svg>
             <span>Retour à l'annuaire</span>
           </button>
-          <div class="account-badge-pill">
-            <span>👤 Profil Membre</span>
-          </div>
         </div>
 
         <div class="member-page-card">
@@ -2280,7 +2493,7 @@ $userPayments = get_user_payments_history($userId);
             <div class="banner-overlay-decor"></div>
           </div>
 
-          <!-- Header avec Avatar, Nom, Rôle, Badges & Actions -->
+          <!-- Header avec Avatar, Nom, Rôle, Badges et Actions -->
           <div class="member-page-header">
             <div class="member-page-avatar-wrap">
               <img src="./img/avatar-aurore.jpg" alt="Photo membre" class="member-page-avatar" id="memberPageAvatar">
@@ -2289,10 +2502,9 @@ $userPayments = get_user_payments_history($userId);
             <div class="member-page-header-info">
               <div class="member-page-title-row">
                 <h1 class="member-page-name" id="memberPageName">Aurore M.</h1>
-                <span class="member-page-badge-role" id="memberPageBadgeRole">🎨 Experte Branding & DA</span>
-                <span class="member-page-badge-verified" id="memberPageBadgeVerified">✓ Profil 100% Complété</span>
+                <span class="member-page-badge-role" id="memberPageBadgeRole">🎨 Experte Branding et DA</span>
               </div>
-              <p class="member-page-role-sub" id="memberPageRoleSub">Fondatrice Studio Créatif & Directrice Artistique</p>
+              <p class="member-page-role-sub" id="memberPageRoleSub">Fondatrice Studio Créatif et Directrice Artistique</p>
               <div class="member-page-meta-row">
                 <span id="memberPageLocation">📍 Paris, France</span>
                 <span class="meta-dot">•</span>
@@ -2302,6 +2514,9 @@ $userPayments = get_user_payments_history($userId);
               </div>
             </div>
             <div class="member-page-header-actions">
+              <button type="button" class="btn btn-primary" id="btnMemberPageEditOwn" style="display:none;">
+                Modifier mon profil
+              </button>
               <button type="button" class="btn btn-primary" id="btnMemberPageSendDm">
                 ✉️ Envoyer un message
               </button>
@@ -2311,55 +2526,23 @@ $userPayments = get_user_payments_history($userId);
             </div>
           </div>
 
-          <!-- Grille des Chiffres Clés / Statistiques -->
-          <div class="member-page-stats-grid">
-            <div class="member-page-stat-card">
-              <div class="stat-icon-wrap">🏆</div>
-              <div class="stat-content">
-                <strong class="stat-number" id="memberPageStatProjects">85+</strong>
-                <span class="stat-label">Projets Réalisés</span>
-              </div>
-            </div>
-            <div class="member-page-stat-card">
-              <div class="stat-icon-wrap">⭐</div>
-              <div class="stat-content">
-                <strong class="stat-number" id="memberPageStatRating">4.9/5</strong>
-                <span class="stat-label">Avis des Pairs (34 notes)</span>
-              </div>
-            </div>
-            <div class="member-page-stat-card">
-              <div class="stat-icon-wrap">🎙️</div>
-              <div class="stat-content">
-                <strong class="stat-number" id="memberPageStatLives">14</strong>
-                <span class="stat-label">Lives & Ateliers animés</span>
-              </div>
-            </div>
-            <div class="member-page-stat-card">
-              <div class="stat-icon-wrap">🤝</div>
-              <div class="stat-content">
-                <strong class="stat-number" id="memberPageStatPartners">28</strong>
-                <span class="stat-label">Collaborations One Vision</span>
-              </div>
-            </div>
-          </div>
-
           <!-- Contenu du Profil : Bio, Compétences, Réseaux Sociaux -->
           <div class="member-page-body-grid">
             <div class="member-page-main-col">
               <!-- Section Activité / Ce que la personne fait dans la vie -->
               <div class="member-page-section-card">
                 <h3 class="member-page-section-title">
-                  <span>💼</span> Ce que je fais dans la vie & Activité
+                  <span>💼</span> Ce que je fais dans la vie et Activité
                 </h3>
                 <p class="member-page-about-text" id="memberPageAbout">
                   J'accompagne les consultants, coachs et créateurs indépendants à bâtir une identité visuelle et un univers de marque haut de gamme. Mon métier est de transformer votre expertise en une présence irrésistible qui justifie naturellement des tarifs 2 à 3 fois supérieurs.
                 </p>
               </div>
 
-              <!-- Section Compétences & Outils -->
+              <!-- Section Compétences et Outils -->
               <div class="member-page-section-card">
                 <h3 class="member-page-section-title">
-                  <span>🛠️</span> Compétences clés & Domaines d'intervention
+                  <span>🛠️</span> Compétences clés et Domaines d'intervention
                 </h3>
                 <div class="member-page-skills-list" id="memberPageSkills">
                   <!-- Badges compétences injectés dynamiquement -->
@@ -2368,31 +2551,84 @@ $userPayments = get_user_payments_history($userId);
             </div>
 
             <div class="member-page-side-col">
-              <!-- Réseaux Sociaux & Liens Cliquables Directs -->
+              <!-- Réseaux Sociaux et Liens Cliquables Directs -->
               <div class="member-page-section-card">
                 <h3 class="member-page-section-title">
-                  <span>🌐</span> Réseaux Sociaux & Liens Professionnels
+                  <span>🌐</span> Réseaux Sociaux et Liens Professionnels
                 </h3>
                 <p class="member-socials-hint">Cliquez sur un réseau pour consulter directement son profil :</p>
                 <div class="member-page-socials-list" id="memberPageSocialsList">
                   <!-- Liens réseaux sociaux dynamiques -->
                 </div>
               </div>
-
-              <!-- Disponibilité pour entraide & partenariats -->
-              <div class="member-page-section-card member-availability-card">
-                <h3 class="member-page-section-title">
-                  <span>🤝</span> Entraide & Disponibilité
-                </h3>
-                <p class="member-availability-text">
-                  Ouvert(e) aux échanges de compétences, retours constructifs et partenariats avec les membres actifs de One Vision Community.
-                </p>
-                <button type="button" class="btn btn-outline-dash btn-sm btn-block" id="btnMemberPageQuickConnect">
-                  💬 Proposer une collaboration
-                </button>
-              </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           PAGE DÉDIÉE : NOUS CONTACTER (ASSISTANCE ET MESSAGES)
+           ====================================================================== -->
+      <section id="tab-contact" class="dash-tab-content dash-account-page" style="display:none;">
+        <div class="account-page-topbar">
+          <button type="button" class="btn-back-to-dashboard" id="btnBackFromContact" title="Retour au Dashboard">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Retour</span>
+          </button>
+        </div>
+
+        <div class="settings-card" style="max-width:740px; margin:0 auto; border-radius:18px; padding:1.75rem 2rem;">
+          <div style="margin-bottom:1.35rem;">
+            <h1 class="dash-title" style="font-size:1.55rem; margin:0 0 0.3rem 0;">Nous contacter</h1>
+            <p class="dash-desc" style="margin:0;">Un souci, une question ou une suggestion ? Écrivez-nous votre message ci-dessous et notre équipe vous répondra rapidement.</p>
+          </div>
+
+          <div id="contactSuccessBanner" style="display:none; background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; border-radius:12px; padding:1rem 1.25rem; margin-bottom:1.25rem; font-size:0.9rem; font-weight:600;">
+            Votre message a bien été envoyé ! Notre équipe One Vision vous répondra dans les plus brefs délais.
+          </div>
+
+          <form id="dashboardContactForm" method="POST" action="dashboard.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="send_support_ticket">
+            <div class="settings-fields-grid" style="margin-bottom:1rem;">
+              <div class="form-group">
+                <label for="contactFullName" class="form-label">Votre nom *</label>
+                <input type="text" id="contactFullName" name="name" class="form-input" value="<?= htmlspecialchars($currentUser['full_name']) ?>" placeholder="Ex : Katahana Désiré" required>
+              </div>
+              <div class="form-group">
+                <label for="contactEmail" class="form-label">Votre adresse email *</label>
+                <input type="email" id="contactEmail" name="email" class="form-input" value="<?= htmlspecialchars($currentUser['email']) ?>" placeholder="vous@exemple.com" required>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:1rem;">
+              <label for="contactSubject" class="form-label">Objet de votre message</label>
+              <select id="contactSubject" name="subject" class="form-input">
+                <option value="Question générale">Question générale</option>
+                <option value="Problème technique">Problème technique</option>
+                <option value="Abonnement et facturation">Abonnement et facturation</option>
+                <option value="Suggestion d'amélioration">Suggestion d'amélioration</option>
+                <option value="Autre demande">Autre demande</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom:1.35rem;">
+              <label for="contactMessage" class="form-label">Votre message *</label>
+              <textarea id="contactMessage" name="message" class="form-input" rows="5" maxlength="2000" placeholder="Bonjour, je vous écris au sujet de..." required></textarea>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:0.75rem; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary" id="btnSubmitDashboardContact" style="display:inline-flex; align-items:center; gap:0.5rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+                <span>Envoyer</span>
+              </button>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -2435,7 +2671,7 @@ $userPayments = get_user_payments_history($userId);
           <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:1.25rem 1.5rem; box-shadow:0 4px 15px rgba(0,0,0,0.03);">
             <div style="font-size:0.8rem; color:#64748b; font-weight:600; text-transform:uppercase;">Sessions Programmées</div>
             <div style="font-size:1.85rem; font-weight:800; color:#8b5cf6; margin-top:0.35rem;"><?= count($allLives) ?></div>
-            <div style="font-size:0.75rem; color:#64748b; margin-top:0.25rem;">Lives & Masterminds</div>
+            <div style="font-size:0.75rem; color:#64748b; margin-top:0.25rem;">Lives et Masterminds</div>
           </div>
         </div>
 
@@ -2456,7 +2692,7 @@ $userPayments = get_user_payments_history($userId);
                 <thead>
                   <tr style="border-bottom:2px solid #f1f5f9; color:#64748b; font-size:0.75rem; text-transform:uppercase;">
                     <th style="padding:0.75rem 0.5rem;">Date</th>
-                    <th style="padding:0.75rem 0.5rem;">Nom & Email</th>
+                    <th style="padding:0.75rem 0.5rem;">Nom et Email</th>
                     <th style="padding:0.75rem 0.5rem;">Sujet</th>
                     <th style="padding:0.75rem 0.5rem;">Message</th>
                     <th style="padding:0.75rem 0.5rem;">Statut</th>
@@ -2485,11 +2721,11 @@ $userPayments = get_user_payments_history($userId);
           <?php endif; ?>
         </div>
 
-        <!-- Section 2 : Commandes & Factures globales -->
+        <!-- Section 2 : Commandes et Factures globales -->
         <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:1.75rem; box-shadow:0 6px 20px rgba(0,0,0,0.03);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
             <h2 style="font-size:1.15rem; font-weight:700; color:#0f172a; margin:0; display:flex; align-items:center; gap:0.5rem;">
-              <span>💳</span> Dernières Adhésions & Commandes (<?= count($adminOrders) ?>)
+              <span>💳</span> Dernières Adhésions et Commandes (<?= count($adminOrders) ?>)
             </h2>
             <span style="font-size:0.78rem; background:#f1f5f9; padding:0.25rem 0.65rem; border-radius:20px; color:#475569;">Table : orders</span>
           </div>
@@ -2543,6 +2779,153 @@ $userPayments = get_user_payments_history($userId);
   </div>
 
   <!-- ======================================================================
+       MODALE : AJOUTER UNE FORMATION GRATUITE (LIEN YOUTUBE)
+       ====================================================================== -->
+  <div id="addFormationModal" class="dash-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="addFormationModalTitle">
+    <div class="dash-modal-backdrop" id="backdropAddFormation"></div>
+    <div class="dash-modal-dialog">
+      <div class="dash-modal-header">
+        <div style="display:flex;align-items:center;gap:0.65rem;">
+          <div style="width:38px;height:38px;border-radius:10px;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="dash-modal-title" id="addFormationModalTitle" style="margin:0;font-size:1.12rem;">Ajouter une ressource vidéo</h3>
+            <span style="font-size:0.78rem;color:#64748b;display:block;margin-top:2px;">Vidéo YouTube gratuite • Miniature automatique</span>
+          </div>
+        </div>
+        <button type="button" class="dash-modal-close" id="closeAddFormationModalBtn" aria-label="Fermer">&times;</button>
+      </div>
+      <form id="addFormationForm">
+        <div class="dash-modal-body-scroll">
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label for="formationTitleInput" class="form-label">Titre de la ressource vidéo</label>
+            <input type="text" id="formationTitleInput" class="form-input" placeholder="Ex : Stratégie marketing pour attirer ses premiers clients" maxlength="160" required>
+          </div>
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label for="formationUrlInput" class="form-label">Lien de la vidéo YouTube gratuite</label>
+            <input type="url" id="formationUrlInput" class="form-input" placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..." required>
+            <div id="formationUrlHint" class="formation-url-hint">Collez un lien YouTube gratuit : la miniature apparaîtra automatiquement ci-dessous.</div>
+          </div>
+
+          <div id="formationPreviewBox" class="formation-preview-box" style="display:none;">
+            <div class="formation-preview-thumb-wrap">
+              <img id="formationPreviewImg" src="" alt="Aperçu miniature YouTube">
+              <div class="formation-play-overlay">
+                <div class="formation-play-btn">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+                </div>
+              </div>
+              <span class="formation-badge-free">Gratuit</span>
+            </div>
+            <div class="formation-preview-caption">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Lien YouTube détecté — la miniature s'affichera ainsi dans l'onglet Ressources vidéo</span>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.25rem;">
+            <label for="formationCategorySelect" class="form-label">Thématique</label>
+            <select id="formationCategorySelect" class="form-input">
+              <option value="Marketing">Marketing</option>
+              <option value="Vente et Closing">Vente et Closing</option>
+              <option value="Business">Business</option>
+              <option value="Productivité">Productivité</option>
+              <option value="Création de contenu">Création de contenu</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="dash-modal-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelAddFormationBtn">Annuler</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="submitAddFormationBtn">
+            <span>Publier</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODALE : AJOUTER UN MODÈLE OU OUTIL (PDF / FICHIER + IMAGE)
+       ====================================================================== -->
+  <div id="addResourceModal" class="dash-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="addResourceModalTitle">
+    <div class="dash-modal-backdrop" id="backdropAddResource"></div>
+    <div class="dash-modal-dialog">
+      <div class="dash-modal-header">
+        <div style="display:flex;align-items:center;gap:0.65rem;">
+          <div style="width:38px;height:38px;border-radius:10px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+          </div>
+          <div>
+            <h3 class="dash-modal-title" id="addResourceModalTitle" style="margin:0;font-size:1.1rem;">Ajouter un modèle ou un outil</h3>
+            <span style="font-size:0.78rem;color:#64748b;display:block;margin-top:2px;">PDF, Word, Excel, modèle… • Taille max : 5 Mo</span>
+          </div>
+        </div>
+        <button type="button" class="dash-modal-close" id="closeAddResourceModalBtn" aria-label="Fermer">&times;</button>
+      </div>
+      <form id="addResourceForm">
+        <input type="hidden" id="resourceEditIdInput" value="">
+        <div class="dash-modal-body-scroll">
+          <div class="form-group" style="margin-bottom:0.85rem;">
+            <label for="resourceTitleInput" class="form-label">Nom de l'outil ou du modèle *</label>
+            <input type="text" id="resourceTitleInput" class="form-input" placeholder="Ex : Guide Prospection PDF ou Modèle Notion" maxlength="120" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.85rem;">
+            <label for="resourceDescInput" class="form-label">Petite description *</label>
+            <textarea id="resourceDescInput" class="form-input" rows="2" maxlength="320" placeholder="Expliquez en 1 ou 2 phrases à quoi sert cet outil..." required></textarea>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.85rem;">
+            <label for="resourceImageInput" class="form-label">Image représentative (obligatoire, max 2 Mo) *</label>
+            <input type="file" id="resourceImageInput" class="form-input" accept="image/jpeg,image/png,image/webp,image/gif" style="padding:0.45rem;" required>
+            <div id="resourceImageHint" class="resource-upload-hint">Obligatoire : JPG, PNG, WEBP ou GIF — <strong>2 Mo maximum</strong>.</div>
+            <div id="resourceImagePreviewWrap" class="resource-image-preview-wrap" style="display:none;">
+              <img id="resourceImagePreview" src="" alt="Aperçu de l'image représentative">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.85rem;">
+            <label for="resourceFileInput" class="form-label">Fichier PDF ou modèle (obligatoire, max 5 Mo) *</label>
+            <input type="file" id="resourceFileInput" class="form-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.zip,.txt" style="padding:0.45rem;" required>
+            <div id="resourceFileHint" class="resource-upload-hint">Obligatoire : PDF, DOCX, XLSX, CSV, PPTX, ZIP, TXT — <strong>5 Mo maximum</strong>.</div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0.25rem;">
+            <label class="form-label">Visibilité de l'outil</label>
+            <div class="visibility-toggle-group">
+              <label class="visibility-option-label">
+                <input type="radio" name="resourceVisibility" id="resourceVisPublic" value="public" checked>
+                <span>🌍 Public (pour tous)</span>
+              </label>
+              <label class="visibility-option-label">
+                <input type="radio" name="resourceVisibility" id="resourceVisPrivate" value="private">
+                <span>🔒 Privé (moi seul)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-modal-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelAddResourceBtn">Annuler</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="submitAddResourceBtn">
+            <span>Publier</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
        MODALE 1 : CRÉATION D'UN NOUVEAU SALON (RÉSERVÉ ADMINISTRATEUR)
        ====================================================================== -->
   <div id="createSalonModal" class="dash-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="createSalonModalTitle">
@@ -2568,7 +2951,7 @@ $userPayments = get_user_payments_history($userId);
           <input type="text" id="newSalonNameInput" class="form-input" placeholder="ex. closing-et-ventes ou ia-automatisation" required>
         </div>
         <div class="form-group" style="margin-bottom:1.25rem;">
-          <label for="newSalonDescInput" class="form-label">Description & objectif du salon</label>
+          <label for="newSalonDescInput" class="form-label">Description et objectif du salon</label>
           <textarea id="newSalonDescInput" class="form-input" rows="3" placeholder="Présentez la thématique pour guider les échanges des membres..." required></textarea>
         </div>
         <div class="dash-modal-actions">
@@ -2667,7 +3050,7 @@ $userPayments = get_user_payments_history($userId);
           </div>
         </div>
 
-        <!-- Métadonnées & Fiche du Replay -->
+        <!-- Métadonnées et Fiche du Replay -->
         <div class="replay-details-grid">
           <div class="replay-info-col">
             <div class="replay-host-badge-row">
@@ -2683,9 +3066,9 @@ $userPayments = get_user_payments_history($userId);
           </div>
 
           <div class="replay-downloads-col">
-            <h5 style="margin:0 0 0.5rem 0;color:#0f172a;font-size:0.9rem;font-weight:700;">Ressources & Exercices liés :</h5>
+            <h5 style="margin:0 0 0.5rem 0;color:#0f172a;font-size:0.9rem;font-weight:700;">Ressources et Exercices liés :</h5>
             <button type="button" class="btn btn-secondary btn-sm btn-replay-download" style="width:100%;margin-bottom:0.5rem;justify-content:flex-start;" id="btnReplayActionDownload">
-              📄 Télécharger la synthèse & trame (.pdf)
+              📄 Télécharger la synthèse et trame (.pdf)
             </button>
             <button type="button" class="btn btn-primary btn-sm" style="width:100%;justify-content:flex-start;" id="btnReplayOpenWorksheet">
               📋 Ouvrir la fiche pratique de l'atelier
@@ -2711,7 +3094,7 @@ $userPayments = get_user_payments_history($userId);
           <span style="font-size:1.6rem;">📋</span>
           <div>
             <h3 class="dash-modal-title" style="margin:0;font-size:1.15rem;">Fiche Pratique • Atelier Mastermind #14</h3>
-            <span style="font-size:0.8rem;color:#64748b;">Méthode de Closing & Négociation High-Ticket • Animé par Cyril D.</span>
+            <span style="font-size:0.8rem;color:#64748b;">Méthode de Closing et Négociation High-Ticket • Animé par Cyril D.</span>
           </div>
         </div>
         <button type="button" class="dash-modal-close" id="closeAtelierWorksheetModalBtn" aria-label="Fermer">&times;</button>
@@ -2729,7 +3112,7 @@ $userPayments = get_user_payments_history($userId);
           <div class="worksheet-step-card">
             <div class="step-num-badge">1</div>
             <div class="step-content">
-              <h5>Étape 1 : Diagnostic & Questionnement Stratégique</h5>
+              <h5>Étape 1 : Diagnostic et Questionnement Stratégique</h5>
               <p><strong>Objectif :</strong> Faire parler le prospect à 80% du temps.</p>
               <ul class="step-bullets">
                 <li><em>« Quelle est la priorité n°1 pour votre entreprise sur les 90 prochains jours ? »</em></li>
@@ -2742,7 +3125,7 @@ $userPayments = get_user_payments_history($userId);
           <div class="worksheet-step-card">
             <div class="step-num-badge">2</div>
             <div class="step-content">
-              <h5>Étape 2 : Ancrage de la Douleur & Coût de l'Inaction</h5>
+              <h5>Étape 2 : Ancrage de la Douleur et Coût de l'Inaction</h5>
               <p><strong>Objectif :</strong> Rendre le coût de ne rien faire plus élevé que votre tarif.</p>
               <ul class="step-bullets">
                 <li><em>« Si rien ne change d'ici 6 mois, quel est l'impact financier direct sur votre CA ? »</em></li>
@@ -2768,7 +3151,7 @@ $userPayments = get_user_payments_history($userId);
           <div class="worksheet-step-card">
             <div class="step-num-badge">4</div>
             <div class="step-content">
-              <h5>Étape 4 : Annonce du Tarif & Règle d'Or du Silence</h5>
+              <h5>Étape 4 : Annonce du Tarif et Règle d'Or du Silence</h5>
               <p><strong>Objectif :</strong> Annoncer un prix net avec assurance sans se justifier.</p>
               <ul class="step-bullets">
                 <li><em>« L'investissement pour ce dispositif complet est de 2 900€ HT. »</em></li>
@@ -2798,7 +3181,7 @@ $userPayments = get_user_payments_history($userId);
           <div class="worksheet-step-card">
             <div class="step-num-badge">6</div>
             <div class="step-content">
-              <h5>Étape 6 : Accord d'Engagement & Démarrage</h5>
+              <h5>Étape 6 : Accord d'Engagement et Démarrage</h5>
               <p><strong>Objectif :</strong> Verrouiller la date du premier point d'étape dès l'accord verbal.</p>
               <ul class="step-bullets">
                 <li>Envoyer le lien de contractualisation ou l'acompte pendant l'appel ou sous 2 heures max.</li>
@@ -2878,7 +3261,7 @@ $userPayments = get_user_payments_history($userId);
           <img src="./img/avatar-cyril.jpg" alt="Cyril D." class="row-avatar">
           <div class="row-info">
             <div class="row-name">Cyril D. <span class="badge-role-host">Host / Mentor</span></div>
-            <div class="row-desc">Coach Business & Négociation • Intervenant principal</div>
+            <div class="row-desc">Coach Business et Négociation • Intervenant principal</div>
           </div>
           <div class="row-status">
             <span class="badge-speaking-tag">🎙️ Au micro</span>
@@ -2912,18 +3295,18 @@ $userPayments = get_user_payments_history($userId);
   </div>
 
   <!-- ======================================================================
-       MODALE 5 : PROFIL DÉTAILLÉ & ACCOMPLISSEMENTS DU MEMBRE
+       MODALE 5 : PROFIL DÉTAILLÉ et ACCOMPLISSEMENTS DU MEMBRE
        ====================================================================== -->
   <div id="memberProfileModal" class="dash-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="profileModalName">
     <div class="dash-modal-backdrop" id="backdropMemberProfile"></div>
     <div class="dash-modal-dialog dash-modal-dialog-md member-profile-dialog">
       
-      <!-- Bannière de couverture & Bouton de fermeture -->
+      <!-- Bannière de couverture et Bouton de fermeture -->
       <div class="profile-modal-banner">
         <button type="button" class="dash-modal-close profile-modal-close" id="closeMemberProfileModalBtn" aria-label="Fermer le profil">&times;</button>
       </div>
 
-      <!-- En-tête du profil avec photo, nom, titre & statut -->
+      <!-- En-tête du profil avec photo, nom, titre et statut -->
       <div class="profile-modal-header-wrap">
         <div class="profile-avatar-stack">
           <img src="./img/avatar-aurore.jpg" id="profileModalAvatar" alt="Membre" class="profile-modal-avatar">
@@ -2932,15 +3315,15 @@ $userPayments = get_user_payments_history($userId);
         <div class="profile-header-meta">
           <div class="profile-name-row">
             <h3 class="profile-modal-name" id="profileModalName">Aurore M.</h3>
-            <span class="badge-role-pill" id="profileModalBadge">🎨 Experte Branding & DA</span>
+            <span class="badge-role-pill" id="profileModalBadge">🎨 Experte Branding et DA</span>
           </div>
-          <div class="profile-modal-role" id="profileModalRole">Fondatrice Studio Créatif & Directrice Artistique</div>
+          <div class="profile-modal-role" id="profileModalRole">Fondatrice Studio Créatif et Directrice Artistique</div>
           <div class="profile-modal-location" id="profileModalLocation">📍 Paris, France • Membre actif depuis 8 mois</div>
         </div>
       </div>
 
       <div class="profile-modal-body">
-        <!-- Chiffres & Accomplissements vérifiés -->
+        <!-- Chiffres et Accomplissements vérifiés -->
         <div class="profile-stats-row">
           <div class="profile-stat-box">
             <span class="profile-stat-num" id="profileStatMissions">85+</span>
@@ -2952,37 +3335,37 @@ $userPayments = get_user_payments_history($userId);
           </div>
           <div class="profile-stat-box">
             <span class="profile-stat-num" id="profileStatMasterminds">14</span>
-            <span class="profile-stat-lbl">Lives & Ateliers</span>
+            <span class="profile-stat-lbl">Lives et Ateliers</span>
           </div>
         </div>
 
         <!-- Ce que la personne fait dans la vie / Activité professionnelle -->
         <div class="profile-section">
-          <h4 class="profile-section-title">💼 Ce que je fais dans la vie & Activité</h4>
+          <h4 class="profile-section-title">💼 Ce que je fais dans la vie et Activité</h4>
           <p class="profile-about-text" id="profileModalAbout">
             J'accompagne les consultants, coachs et créateurs indépendants à bâtir une identité visuelle et un univers de marque haut de gamme. Mon métier est de transformer votre expertise en une présence irrésistible qui justifie naturellement des tarifs 2 à 3 fois supérieurs.
           </p>
         </div>
 
-        <!-- Compétences Clés & Domaines d'Intervention -->
+        <!-- Compétences Clés et Domaines d'Intervention -->
         <div class="profile-section">
-          <h4 class="profile-section-title">🛠️ Compétences & Domaines d'Intervention</h4>
+          <h4 class="profile-section-title">🛠️ Compétences et Domaines d'Intervention</h4>
           <div class="profile-skills-pills" id="profileModalSkills">
             <span class="profile-skill-tag">Branding Premium</span>
             <span class="profile-skill-tag">Direction Artistique</span>
-            <span class="profile-skill-tag">Webflow & Figma</span>
+            <span class="profile-skill-tag">Webflow et Figma</span>
             <span class="profile-skill-tag">Design de Pages de Vente</span>
           </div>
         </div>
 
-        <!-- Liens Externes, Site Web & Communautés -->
+        <!-- Liens Externes, Site Web et Communautés -->
         <div class="profile-section">
-          <h4 class="profile-section-title">🌐 Liens Externes, Site Web & Communautés</h4>
+          <h4 class="profile-section-title">🌐 Liens Externes, Site Web et Communautés</h4>
           <div class="profile-links-grid" id="profileModalLinks">
             <a href="https://aurore-studio.design" target="_blank" rel="noopener noreferrer" class="profile-link-btn" id="profileLinkWebsite">
               <span class="link-icon">🌐</span>
               <div class="link-info">
-                <strong class="link-title">Site Web & Portfolio Pro</strong>
+                <strong class="link-title">Site Web et Portfolio Pro</strong>
                 <span class="link-url" id="profileLinkWebsiteUrl">aurore-studio.design</span>
               </div>
               <span class="link-arrow">↗</span>
@@ -3085,8 +3468,8 @@ $userPayments = get_user_payments_history($userId);
               <label for="editLiveFormat" style="display:block;font-weight:600;font-size:0.88rem;color:#1e293b;margin-bottom:0.35rem;">Format *</label>
               <select id="editLiveFormat" name="format" style="width:100%;padding:0.65rem 0.85rem;border:1px solid #cbd5e1;border-radius:8px;font-size:0.92rem;background:#fff;color:#0f172a;box-sizing:border-box;">
                 <option value="Mastermind Stratégie">🧠 Mastermind Stratégie</option>
-                <option value="Live Session & Q&A">🎙️ Live Session & Q&A</option>
-                <option value="Co-Working & Feedback">🛠️ Co-Working & Feedback</option>
+                <option value="Live Session et Q&A">🎙️ Live Session et Q&A</option>
+                <option value="Co-Working et Feedback">🛠️ Co-Working et Feedback</option>
                 <option value="Conférence No-Code">💻 Conférence No-Code / IA</option>
                 <option value="Atelier Pratique">⚡ Atelier Pratique</option>
               </select>
@@ -3109,7 +3492,7 @@ $userPayments = get_user_payments_history($userId);
           </div>
 
           <div>
-            <label for="editLiveDescription" style="display:block;font-weight:600;font-size:0.88rem;color:#1e293b;margin-bottom:0.35rem;">Description & Objectifs</label>
+            <label for="editLiveDescription" style="display:block;font-weight:600;font-size:0.88rem;color:#1e293b;margin-bottom:0.35rem;">Description et Objectifs</label>
             <textarea id="editLiveDescription" name="description" rows="3" style="width:100%;padding:0.65rem 0.85rem;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;background:#fff;color:#0f172a;resize:vertical;box-sizing:border-box;" placeholder="Précisez les objectifs et thématiques abordées..."></textarea>
           </div>
 
@@ -3252,26 +3635,20 @@ $userPayments = get_user_payments_history($userId);
     </div>
   </div>
 
-  <!-- BARRE FLOTTANTE DE TEST / DÉMONSTRATION DES 3 ÉTATS D'ABONNEMENT -->
+  <!-- BARRE FLOTTANTE DE TEST / DÉMONSTRATION DES ÉTATS D'ABONNEMENT -->
   <div id="demoStateSwitcherBar" style="position:fixed; bottom:18px; right:18px; z-index:99999; background:rgba(15, 23, 42, 0.95); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.15); border-radius:50px; padding:6px 12px; display:flex; align-items:center; gap:8px; box-shadow:0 12px 32px rgba(0,0,0,0.35);">
     <span style="color:#94a3b8; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; padding-left:4px; padding-right:2px;">
       Mode Démo :
     </span>
-    <button type="button" class="demo-switch-btn" id="btnDemoPlus" onclick="setDashboardPlanMode('animateur')" style="background:#f97316; color:#ffffff; border:none; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:all 0.2s ease;">
-      🌟 Plus (24€)
-    </button>
-    <button type="button" class="demo-switch-btn" id="btnDemoMembre" onclick="setDashboardPlanMode('membre')" style="background:rgba(255,255,255,0.12); color:#ffffff; border:none; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:all 0.2s ease;">
+    <button type="button" class="demo-switch-btn" id="btnDemoMembre" onclick="setDashboardPlanMode('membre')" style="background:#2563eb; color:#ffffff; border:none; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:all 0.2s ease;">
       💼 Membre (9€)
     </button>
     <button type="button" class="demo-switch-btn" id="btnDemoExpired" onclick="setDashboardPlanMode('expired')" style="background:rgba(255,255,255,0.12); color:#ffffff; border:none; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:all 0.2s ease;">
       ⏳ Expiré
     </button>
-    <a href="questionnaire.php" title="Refaire ou voir le questionnaire" style="background:rgba(255,255,255,0.12); color:#ffffff; text-decoration:none; padding:5px 11px; border-radius:20px; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
-      📋 Questionnaire
-    </a>
   </div>
 
-  <script src="./js/main.js?v=11"></script>
+  <script src="./js/main.js?v=22"></script>
   <script>
     
     function setUpgradePeriod(mode) {
@@ -3297,41 +3674,16 @@ $userPayments = get_user_payments_history($userId);
     function setDashboardPlanMode(mode) {
       const badge = document.querySelector('.dash-user-badge');
       const roleBadge = document.getElementById('dropdownRoleBadge');
-      const bPlus = document.getElementById('btnDemoPlus');
       const bMembre = document.getElementById('btnDemoMembre');
       const bExpired = document.getElementById('btnDemoExpired');
-      [bPlus, bMembre, bExpired].forEach(b => {
+      [bMembre, bExpired].forEach(b => {
         if (b) {
           b.style.background = 'rgba(255,255,255,0.12)';
           b.style.color = '#ffffff';
         }
       });
 
-      if (mode === 'animateur') {
-        if (badge) {
-          badge.textContent = '🌟 Abonnement Plus • 24€/mois';
-          badge.style.background = '#ffedd5';
-          badge.style.color = '#c2410c';
-        }
-        if (roleBadge) {
-          roleBadge.textContent = '🌟 Animateur One Vision';
-          roleBadge.style.background = '#ffedd5';
-          roleBadge.style.color = '#c2410c';
-        }
-        if (bPlus) bPlus.style.background = '#f97316';
-      } else if (mode === 'membre') {
-        if (badge) {
-          badge.textContent = '💼 Membre Actif • 9€/mois';
-          badge.style.background = '#f1f5f9';
-          badge.style.color = '#334155';
-        }
-        if (roleBadge) {
-          roleBadge.textContent = '💼 Membre One Vision';
-          roleBadge.style.background = '#f1f5f9';
-          roleBadge.style.color = '#334155';
-        }
-        if (bMembre) bMembre.style.background = '#2563eb';
-      } else if (mode === 'expired') {
+      if (mode === 'expired') {
         if (badge) {
           badge.textContent = '⚠️ Abonnement Expiré';
           badge.style.background = '#fee2e2';
@@ -3343,6 +3695,18 @@ $userPayments = get_user_payments_history($userId);
           roleBadge.style.color = '#991b1b';
         }
         if (bExpired) bExpired.style.background = '#dc2626';
+      } else {
+        if (badge) {
+          badge.textContent = '💼 Membre Actif • 9€/mois';
+          badge.style.background = '#f1f5f9';
+          badge.style.color = '#334155';
+        }
+        if (roleBadge) {
+          roleBadge.textContent = '💼 Membre One Vision';
+          roleBadge.style.background = '#f1f5f9';
+          roleBadge.style.color = '#334155';
+        }
+        if (bMembre) bMembre.style.background = '#2563eb';
       }
     }
   </script>

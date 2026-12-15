@@ -54,7 +54,7 @@ if (!headers_sent()) {
   <header class="header">
     <div class="container nav-wrapper">
       <!-- Logo de la marque -->
-      <a href="index.php" class="logo" aria-label="Accueil One Vision Community">
+      <a href="<?= !empty($isAbonnementsPage) ? 'dashboard.php' : 'index.php' ?>" class="logo" aria-label="Accueil One Vision Community">
 
         <div class="logo-text">
           <span class="logo-brand"><span class="logo-one-script">One</span> Vision</span>

@@ -34,6 +34,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initCheckoutPage();
   initCheckoutSummaryCarousel();
   initDashboard();
+  initFormationsTab();
+  initResourcesUploadTab();
+  initSettingsSubTabs();
   initCreateLivePage();
 });
 
@@ -41,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
    1. BASCULE DU THÈME (SOMBRE / CLAIR)
    ========================================================================== */
 function initThemeToggle() {
-  // Verrouillage permanent du thème fond blanc lumineux & moderne
+  // Verrouillage permanent du thème fond blanc lumineux et moderne
   document.documentElement.setAttribute('data-theme', 'light');
   localStorage.setItem('ov-community-theme', 'light');
 }
@@ -162,19 +165,19 @@ const LIVES_DATA = {
       tag: "Masterclass Business",
       date: "Jeudi • 18h30 (En direct)",
       title: "Passer de 0 à 10 clients réguliers sans publicité payante",
-      desc: "Étude concrète du tunnel d'acquisition organique de Julien, membre de la Community. Questions & réponses ouvertes.",
+      desc: "Étude concrète du tunnel d'acquisition organique de Julien, membre de la Community. Questions et réponses ouvertes.",
       author: "Julien B.",
-      role: "Fondateur SaaS & Coach B2B",
+      role: "Fondateur SaaS et Coach B2B",
       initials: "JB",
       avatar: "./img/avatar-julien.jpg"
     },
     {
       tag: "Atelier Collaboratif",
       date: "Vendredi • 14h00",
-      title: "Co-working & Feedback en direct sur vos pages de vente",
+      title: "Co-working et Feedback en direct sur vos pages de vente",
       desc: "Session de review bienveillante : 4 volontaires présentent leur projet et reçoivent des retours critiques immédiats.",
       author: "Sophie M.",
-      role: "Copywriter & Stratège",
+      role: "Copywriter et Stratège",
       initials: "SM",
       avatar: "./img/avatar-sophie.jpg"
     },
@@ -201,7 +204,7 @@ const LIVES_DATA = {
       avatar: "./img/avatar-alexandre.jpg"
     },
     {
-      tag: "Pitch & Networking",
+      tag: "Pitch et Networking",
       date: "Jeudi prochain • 18h30",
       title: "Speed-Networking : Trouver son partenaire de projet",
       desc: "3 minutes par salle tournante pour présenter son projet, échanger ses compétences et déceler des synergies immédiates.",
@@ -248,7 +251,7 @@ const LIVES_DATA = {
       title: "Lancer son podcast professionnel sans matériel coûteux",
       desc: "Workflow d'enregistrement, outils gratuits et stratégie d'invitation pour attirer des profils inspirants.",
       author: "Sarah N.",
-      role: "Podcasteuse & Consultante",
+      role: "Podcasteuse et Consultante",
       initials: "SN",
       avatar: "./img/avatar-sarahn.jpg"
     }
@@ -595,7 +598,7 @@ function initLiveHubSimulation() {
 }
 
 /* ==========================================================================
-   7. MODALE D'ADHÉSION & CONNEXION (GESTION NOUVEAU VS MEMBRE AYANT PAYÉ)
+   7. MODALE D'ADHÉSION et CONNEXION (GESTION NOUVEAU VS MEMBRE AYANT PAYÉ)
    ========================================================================== */
 function initCheckoutModal() {
   const modal = document.getElementById('checkoutModal');
@@ -783,7 +786,7 @@ function initCheckoutModal() {
   // Initialisation de l'affichage selon le statut du visiteur
   updateMemberUI();
 
-  // Écouteur global pour l'ouverture des pages & modales
+  // Écouteur global pour l'ouverture des pages et modales
   document.addEventListener('click', (e) => {
     const targetDashboard = e.target.closest('.open-dashboard-link');
     const targetJoinFlow = e.target.closest('.open-join-flow-btn');
@@ -831,7 +834,7 @@ function initCheckoutModal() {
     }
   });
 
-  // Boutons Google Auth (Connexion & Inscription)
+  // Boutons Google Auth (Connexion et Inscription)
   const googleBtns = modal.querySelectorAll('.google-auth-btn');
   googleBtns.forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -1071,7 +1074,7 @@ function initCheckoutModal() {
 }
 
 /* ==========================================================================
-   MOTEUR DE FACTURATION OFFICIELLE & COMPTABILISATION SÉQUENTIELLE ONE VISION
+   MOTEUR DE FACTURATION OFFICIELLE et COMPTABILISATION SÉQUENTIELLE ONE VISION
    ========================================================================== */
 
 function downloadBlobFile(filename, content, mimeType) {
@@ -1197,7 +1200,7 @@ function getInvoiceTemplateHtml(invoiceDataOrName, invCodeParam, dateLabelParam,
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Facture Officielle ${invCode} - One Vision Community</title>
   
-  <!-- Google Fonts : Great Vibes & Plus Jakarta Sans (Identique au Header du site) -->
+  <!-- Google Fonts : Great Vibes et Plus Jakarta Sans (Identique au Header du site) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -1271,7 +1274,7 @@ function getInvoiceTemplateHtml(invoiceDataOrName, invCodeParam, dateLabelParam,
       box-shadow: 0 12px 35px rgba(15, 23, 42, 0.06);
     }
 
-    /* 1. EN-TÊTE : LOGO OFFICIEL DU SITE + INFOS LÉGALES & MÉTA */
+    /* 1. EN-TÊTE : LOGO OFFICIEL DU SITE + INFOS LÉGALES et MÉTA */
     .invoice-top {
       display: flex;
       justify-content: space-between;
@@ -1807,7 +1810,7 @@ function initCheckoutPage() {
   const cvcInput = document.getElementById('cardCvc');
   const cardHolderInput = document.getElementById('cardHolder');
 
-  // Champs & Éléments Mobile Money / Scan QR Code
+  // Champs et Éléments Mobile Money / Scan QR Code
   const momoCountryPrefix = document.getElementById('momoCountryPrefix');
   const momoPhone = document.getElementById('momoPhone');
   const momoOperatorCards = document.querySelectorAll('.momo-operator-card');
@@ -2383,7 +2386,7 @@ function initCheckoutPage() {
     return true;
   }
 
-  // Formatage direct du numéro de carte & Allumage dynamique de la marque
+  // Formatage direct du numéro de carte et Allumage dynamique de la marque
   if (cardInput) {
     cardInput.addEventListener('input', (e) => {
       let raw = e.target.value.replace(/\D/g, '');
@@ -2998,7 +3001,7 @@ function initDashboard() {
   const dropdownUserEmail = document.getElementById('dropdownUserEmail');
   if (storedEmail && dropdownUserEmail) dropdownUserEmail.textContent = storedEmail;
 
-  // 1b. Intégration des lives créés par les membres dans le dashboard (Lives & Calendrier)
+  // 1b. Intégration des lives créés par les membres dans le dashboard (Lives et Calendrier)
   const dashLivesGrid = document.getElementById('dashUpcomingLivesGrid');
   const calEventsList = document.querySelector('#tab-calendrier .calendar-events-list');
 
@@ -3113,7 +3116,6 @@ function initDashboard() {
       dots.forEach(d => d.style.display = 'none');
       if (notifBadge) notifBadge.style.display = 'none';
       localStorage.setItem('ov_notifs_read', 'true');
-      showToast("✅ Toutes les notifications sont marquées comme lues !");
     });
 
     if (localStorage.getItem('ov_notifs_read') === 'true') {
@@ -3135,9 +3137,11 @@ function initDashboard() {
   const menuItemDashboard = document.getElementById('menuItemDashboard');
   const menuItemAbonnement = document.getElementById('menuItemAbonnement');
   const menuItemParams = document.getElementById('menuItemParams');
+  const menuItemContact = document.getElementById('menuItemContact');
+  const dashLogoHomeLink = document.getElementById('dashLogoHomeLink');
   const dashLayout = document.querySelector('.dash-layout');
 
-  let currentCollaborativeTab = 'tab-lives';
+  let currentCollaborativeTab = 'tab-salons';
 
   function enterDashboardMode(targetTabId) {
     if (dashLayout) dashLayout.classList.remove('account-mode');
@@ -3149,10 +3153,10 @@ function initDashboard() {
     if (menuItemDashboard) menuItemDashboard.classList.add('active-dropdown-item');
     if (menuItemAbonnement) menuItemAbonnement.classList.remove('active-dropdown-item');
     if (menuItemParams) menuItemParams.classList.remove('active-dropdown-item');
+    if (menuItemContact) menuItemContact.classList.remove('active-dropdown-item');
 
-    const tabToOpen = targetTabId || currentCollaborativeTab || 'tab-lives';
+    const tabToOpen = targetTabId || currentCollaborativeTab || 'tab-salons';
     switchToTab(tabToOpen);
-    showToast("Retour à votre Dashboard collaboratif.");
   }
 
   function enterAccountMode(accountTabId) {
@@ -3163,16 +3167,38 @@ function initDashboard() {
     if (topLiveBadgeEl) topLiveBadgeEl.style.display = 'none';
 
     if (menuItemDashboard) menuItemDashboard.classList.remove('active-dropdown-item');
+    if (menuItemAbonnement) menuItemAbonnement.classList.remove('active-dropdown-item');
+    if (menuItemParams) menuItemParams.classList.remove('active-dropdown-item');
+    if (menuItemContact) menuItemContact.classList.remove('active-dropdown-item');
 
     if (accountTabId === 'tab-compte') {
       if (menuItemAbonnement) menuItemAbonnement.classList.add('active-dropdown-item');
-      if (menuItemParams) menuItemParams.classList.remove('active-dropdown-item');
       switchToTab('tab-compte');
+    } else if (accountTabId === 'tab-contact') {
+      if (menuItemContact) menuItemContact.classList.add('active-dropdown-item');
+      const cName = document.getElementById('contactFullName');
+      const cEmail = document.getElementById('contactEmail');
+      const cBanner = document.getElementById('contactSuccessBanner');
+      if (cName && !cName.value.trim()) cName.value = memberName || '';
+      if (cEmail && !cEmail.value.trim()) {
+        const storedEm = localStorage.getItem('ov_member_email') || (dropdownUserEmail ? dropdownUserEmail.textContent.trim() : '');
+        if (storedEm) cEmail.value = storedEm;
+      }
+      if (cBanner) cBanner.style.display = 'none';
+      switchToTab('tab-contact');
     } else {
-      if (menuItemAbonnement) menuItemAbonnement.classList.remove('active-dropdown-item');
       if (menuItemParams) menuItemParams.classList.add('active-dropdown-item');
       switchToTab('tab-parametres');
     }
+  }
+
+  // Clic sur le logo "One Vision Community" -> renvoie toujours vers le dashboard principal
+  if (dashLogoHomeLink) {
+    dashLogoHomeLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeAllDashDropdowns();
+      enterDashboardMode('tab-salons');
+    });
   }
 
   if (userDropdownTrigger && userDropdownMenu) {
@@ -3224,6 +3250,97 @@ function initDashboard() {
     });
   }
 
+  // Action menu déroulant : Nous contacter (vue isolée en pleine largeur)
+  if (menuItemContact) {
+    menuItemContact.addEventListener('click', () => {
+      closeAllDashDropdowns();
+      enterAccountMode('tab-contact');
+    });
+  }
+
+  // Formulaire intégré "Nous contacter"
+  const dashboardContactForm = document.getElementById('dashboardContactForm');
+  if (dashboardContactForm) {
+    dashboardContactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById('contactFullName');
+      const emailEl = document.getElementById('contactEmail');
+      const subjectEl = document.getElementById('contactSubject');
+      const msgEl = document.getElementById('contactMessage');
+      const bannerEl = document.getElementById('contactSuccessBanner');
+      const btnSubmit = document.getElementById('btnSubmitDashboardContact');
+
+      const nameVal = nameEl ? nameEl.value.trim() : '';
+      const emailVal = emailEl ? emailEl.value.trim() : '';
+      const subjectVal = subjectEl ? subjectEl.value : 'Question générale';
+      const msgVal = msgEl ? msgEl.value.trim() : '';
+
+      if (nameVal.length < 2 || msgVal.length < 5) {
+        showToast('Veuillez indiquer votre nom et écrire un message (au moins 5 caractères).');
+        return;
+      }
+
+      const showContactSuccess = (confirmationText) => {
+        if (bannerEl) {
+          bannerEl.textContent = confirmationText || 'Votre message a bien été envoyé ! Notre équipe One Vision vous répondra dans les plus brefs délais.';
+          bannerEl.style.display = 'block';
+        }
+        if (msgEl) msgEl.value = '';
+      };
+
+      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      if (csrfMeta && isPhpEnvironment()) {
+        const origHtml = btnSubmit ? btnSubmit.innerHTML : '';
+        if (btnSubmit) {
+          btnSubmit.disabled = true;
+          btnSubmit.textContent = 'Envoi en cours...';
+        }
+        const fd = new FormData(dashboardContactForm);
+        fd.set('action', 'send_support_ticket');
+        fetch('dashboard.php', {
+          method: 'POST',
+          body: fd,
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+          .then(r => r.json())
+          .then(data => {
+            if (btnSubmit) {
+              btnSubmit.disabled = false;
+              btnSubmit.innerHTML = origHtml;
+            }
+            if (data && data.success) {
+              showContactSuccess(data.message);
+            } else {
+              showToast((data && data.error) || "Impossible d'envoyer votre message.");
+            }
+          })
+          .catch(() => {
+            if (btnSubmit) {
+              btnSubmit.disabled = false;
+              btnSubmit.innerHTML = origHtml;
+            }
+            showToast("Erreur réseau lors de l'envoi.");
+          });
+        return;
+      }
+
+      // Mode HTML statique : sauvegarde dans localStorage
+      try {
+        const list = JSON.parse(localStorage.getItem('ov_support_messages') || '[]');
+        list.unshift({
+          id: 'msg-' + Date.now(),
+          name: nameVal,
+          email: emailVal,
+          subject: subjectVal,
+          message: msgVal,
+          created_at: new Date().toISOString()
+        });
+        localStorage.setItem('ov_support_messages', JSON.stringify(list));
+      } catch (err) {}
+      showContactSuccess();
+    });
+  }
+
   // Boutons de retour vers le Dashboard collaboratif depuis les pages de compte
   const btnBackButtons = document.querySelectorAll('.btnBackToDashboardAction, .btn-back-to-dashboard');
   btnBackButtons.forEach(btn => {
@@ -3237,8 +3354,12 @@ function initDashboard() {
   const tabContents = document.querySelectorAll('.dash-tab-content');
 
   function switchToTab(targetId) {
-    const isCollaborative = ['tab-lives', 'tab-calendrier', 'tab-salons', 'tab-ressources', 'tab-reseau'].includes(targetId);
-    const isAccount = ['tab-parametres', 'tab-compte', 'tab-abonnement', 'tab-profil-membre'].includes(targetId);
+    hideToast();
+    if (targetId === 'tab-lives' || targetId === 'tab-calendrier') {
+      targetId = 'tab-salons';
+    }
+    const isCollaborative = ['tab-salons', 'tab-ressources', 'tab-reseau', 'tab-formation'].includes(targetId);
+    const isAccount = ['tab-parametres', 'tab-compte', 'tab-abonnement', 'tab-profil-membre', 'tab-contact'].includes(targetId);
     const topLiveBadgeEl = document.getElementById('topbarLiveBadge');
 
     if (isCollaborative) {
@@ -3288,7 +3409,6 @@ function initDashboard() {
         closeAllDashDropdowns();
         switchToTab(targetTabId);
         if (targetTabId === 'tab-lives') {
-          showToast("🔴 Redirection directe vers la session Mastermind en cours !");
           const playerEl = document.getElementById('liveScreenBox');
           if (playerEl) playerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
@@ -3299,13 +3419,12 @@ function initDashboard() {
     if (e.target.closest('.btn-join-live-direct')) {
       e.preventDefault();
       switchToTab('tab-lives');
-      showToast("🔴 Connexion à la salle Live Mastermind en cours...");
       const playerEl = document.getElementById('liveScreenBox');
       if (playerEl) playerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   });
 
-  // 4b. Prise en charge des paramètres d'URL (onglet & highlight d'un nouveau live créé)
+  // 4b. Prise en charge des paramètres d'URL (onglet et highlight d'un nouveau live créé)
   try {
     const urlParams = new URLSearchParams(window.location.search);
     const targetTab = urlParams.get('tab');
@@ -3325,7 +3444,7 @@ function initDashboard() {
     }
   } catch (err) {}
 
-  // 5. Animation du Live Player, Caméra & Prise de Parole
+  // 5. Animation du Live Player, Caméra et Prise de Parole
   const livePlayBtn = document.getElementById('livePlayBtn');
   const liveScreenBox = document.getElementById('liveScreenBox');
   const liveStatusBadge = document.getElementById('liveStatusBadge');
@@ -3476,7 +3595,7 @@ function initDashboard() {
     });
   }
 
-  // --- Prise de parole en direct, Main Levée & Microphone ---
+  // --- Prise de parole en direct, Main Levée et Microphone ---
   const handRaiseBtn = document.getElementById('handRaiseBtn');
   const askQuestionBtn = document.getElementById('askQuestionBtn');
   const micToggleBtn = document.getElementById('micToggleBtn');
@@ -3664,18 +3783,18 @@ function initDashboard() {
   const modalOtherParticipantsList = document.getElementById('modalOtherParticipantsList');
 
   const PARTICIPANTS_DIRECTORY = [
-    { name: "Sarah B.", role: "Copywriter & Stratège Freelance", avatar: "./img/avatar-sarah.jpg" },
-    { name: "Florian L.", role: "Fondateur E-commerce & Scaling", avatar: "./img/avatar-florian.jpg" },
-    { name: "Maxime T.", role: "Consultant IA & Automatisation", avatar: "./img/avatar-maxime.jpg" },
-    { name: "Aurore M.", role: "Coach Sport & Bien-être Premium", avatar: "./img/avatar-aurore.jpg" },
-    { name: "Marc V.", role: "Closer & Négociateur Haute Valeur", avatar: "./img/avatar-marc.jpg" },
-    { name: "Élodie P.", role: "Formatrice & Créatrice de Contenu", avatar: "./img/avatar-elodie.jpg" },
-    { name: "Julien B.", role: "SaaS Builder & Dev Fullstack", avatar: "./img/avatar-julien.jpg" },
-    { name: "Clara D.", role: "Growth Marketer & Acquisition", avatar: "./img/avatar-clara.jpg" },
-    { name: "Thomas R.", role: "Consultant Finance & Trésorerie", avatar: "./img/avatar-thomas.jpg" },
-    { name: "Karim T.", role: "Community Builder & Podcasteur", avatar: "./img/avatar-karim.jpg" },
-    { name: "Sophie M.", role: "Architecte d'Offres & Funnels B2B", avatar: "./img/avatar-sophie.jpg" },
-    { name: "Alexandre L.", role: "Expert No-Code & Webflow", avatar: "./img/avatar-alexandre.jpg" }
+    { name: "Sarah B.", role: "Copywriter et Stratège Freelance", avatar: "./img/avatar-sarah.jpg" },
+    { name: "Florian L.", role: "Fondateur E-commerce et Scaling", avatar: "./img/avatar-florian.jpg" },
+    { name: "Maxime T.", role: "Consultant IA et Automatisation", avatar: "./img/avatar-maxime.jpg" },
+    { name: "Aurore M.", role: "Coach Sport et Bien-être Premium", avatar: "./img/avatar-aurore.jpg" },
+    { name: "Marc V.", role: "Closer et Négociateur Haute Valeur", avatar: "./img/avatar-marc.jpg" },
+    { name: "Élodie P.", role: "Formatrice et Créatrice de Contenu", avatar: "./img/avatar-elodie.jpg" },
+    { name: "Julien B.", role: "SaaS Builder et Dev Fullstack", avatar: "./img/avatar-julien.jpg" },
+    { name: "Clara D.", role: "Growth Marketer et Acquisition", avatar: "./img/avatar-clara.jpg" },
+    { name: "Thomas R.", role: "Consultant Finance et Trésorerie", avatar: "./img/avatar-thomas.jpg" },
+    { name: "Karim T.", role: "Community Builder et Podcasteur", avatar: "./img/avatar-karim.jpg" },
+    { name: "Sophie M.", role: "Architecte d'Offres et Funnels B2B", avatar: "./img/avatar-sophie.jpg" },
+    { name: "Alexandre L.", role: "Expert No-Code et Webflow", avatar: "./img/avatar-alexandre.jpg" }
   ];
 
   const participantModerationStates = {};
@@ -3703,7 +3822,7 @@ function initDashboard() {
       
       let statusBadges = '';
       if (state.micMuted && state.camCut) {
-        statusBadges = '<span class="badge-muted-tag" style="background:#fee2e2;color:#dc2626;font-size:0.75rem;padding:3px 8px;border-radius:99px;font-weight:600;">🔇 Muet & Cam off</span>';
+        statusBadges = '<span class="badge-muted-tag" style="background:#fee2e2;color:#dc2626;font-size:0.75rem;padding:3px 8px;border-radius:99px;font-weight:600;">🔇 Muet et Cam off</span>';
       } else if (state.micMuted) {
         statusBadges = '<span class="badge-muted-tag" style="background:#fef2f2;color:#ef4444;font-size:0.75rem;padding:3px 8px;border-radius:99px;font-weight:600;">🔇 Muet</span>';
       } else if (state.camCut) {
@@ -3817,7 +3936,7 @@ function initDashboard() {
     });
   }
 
-  // --- Fiche de l'Atelier (Consultation en ligne & Téléchargement PDF réel) ---
+  // --- Fiche de l'Atelier (Consultation en ligne et Téléchargement PDF réel) ---
   const btnViewNotesModal = document.getElementById('btnViewNotesModal');
   const btnDownloadNotes = document.getElementById('btnDownloadNotes');
   const atelierWorksheetModal = document.getElementById('atelierWorksheetModal');
@@ -3847,20 +3966,20 @@ function initDashboard() {
     const docContent = `ONE VISION COMMUNITY - FICHE PRATIQUE ATELIER MASTERMIND #14
 ================================================================================
 SESSION : Lever ses blocages et closer ses premières offres High-Ticket
-ANIMATEUR : Cyril D. (Coach Business & Négociation)
-PARTICIPANT : ${memberName} (Statut : Membre & Administrateur)
+ANIMATEUR : Cyril D. (Coach Business et Négociation)
+PARTICIPANT : ${memberName} (Statut : Membre et Administrateur)
 DATE : Mercredi 19h00 • One Vision Mastermind Series
 ================================================================================
 
 FRAMEWORK EN 6 ÉTAPES : DE LA DÉCOUVERTE AU CLOSING FERME
 
-ÉTAPE 1 : DIAGNOSTIC & QUESTIONNEMENT STRATÉGIQUE (80% d'écoute)
+ÉTAPE 1 : DIAGNOSTIC et QUESTIONNEMENT STRATÉGIQUE (80% d'écoute)
 --------------------------------------------------------------------------------
 • Question Clé 1 : « Quelle est votre priorité n°1 pour votre entreprise sur les 90 prochains jours ? »
 • Question Clé 2 : « Qu'avez-vous déjà testé pour résoudre ce problème, et qu'est-ce qui a bloqué ? »
 • Règle : Reformulez systématiquement avec les mots précis de votre prospect.
 
-ÉTAPE 2 : ANCRAGE DE LA DOULEUR & COÛT DE L'INACTION
+ÉTAPE 2 : ANCRAGE DE LA DOULEUR et COÛT DE L'INACTION
 --------------------------------------------------------------------------------
 • Question Clé 1 : « Si rien ne change d'ici 6 mois, quel est l'impact financier direct sur votre chiffre d'affaires ? »
 • Question Clé 2 : « Combien d'heures et d'énergie perdez-vous chaque semaine sur ce problème ? »
@@ -3871,7 +3990,7 @@ FRAMEWORK EN 6 ÉTAPES : DE LA DÉCOUVERTE AU CLOSING FERME
 • Ne présentez pas une liste de fonctionnalités, mais une solution directe à ses 3 problèmes majeurs.
 • Validez chaque jalon : « Est-ce que cette approche correspond exactement à votre attente ? »
 
-ÉTAPE 4 : ANNONCE DU TARIF & RÈGLE DU SILENCE
+ÉTAPE 4 : ANNONCE DU TARIF et RÈGLE DU SILENCE
 --------------------------------------------------------------------------------
 • Formule : « L'investissement pour ce dispositif complet est de 2 900€ HT. »
 • RÈGLE D'OR : Silence absolu après le chiffre. Le premier qui parle cède du terrain.
@@ -4116,7 +4235,7 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
     });
   }
 
-  // 7. Salons d'Échange : Fil Interactif, Réponses Imbriquées, Compositeur & Création de Salons
+  // 7. Salons d'Échange : Fil Interactif, Réponses Imbriquées, Compositeur et Création de Salons
   const channelsListEl = document.getElementById('salonsChannelsList');
   const salonMainTitle = document.getElementById('salonMainTitle');
   const salonFeedContainer = document.getElementById('salonFeedContainer');
@@ -4165,7 +4284,7 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
         replies: [
           {
             name: "Sarah B.",
-            role: "Copywriter & Formatrice",
+            role: "Copywriter et Formatrice",
             avatar: "./img/avatar-sarah.jpg",
             time: "Il y a 2 heures",
             text: "C'est exactement la force de cette communauté : l'effet réseau démultiplie tout !"
@@ -4235,7 +4354,7 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       {
         id: "part-1",
         name: "Sarah B.",
-        role: "Copywriter & Formatrice",
+        role: "Copywriter et Formatrice",
         tag: "# partenariats-offres",
         avatar: "./img/avatar-sarah.jpg",
         time: "Il y a 2 heures",
@@ -4306,6 +4425,9 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
     ]
   };
 
+  const openReplyThreads = new Set();
+  let quotedSalonPost = null;
+
   const renderSalonPosts = (channelKey, fetchFromDb = true) => {
     if (!salonFeedContainer) return;
     activeChannelKey = channelKey;
@@ -4354,7 +4476,67 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       return;
     }
 
-    salonFeedContainer.innerHTML = posts.map(p => `
+    function extractSalonYoutubeId(rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+        let vid = null;
+        if (host === 'youtu.be') {
+          vid = parsed.pathname.replace(/^\/+/, '').split('/')[0] || null;
+        } else if (['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+          if (parsed.searchParams.get('v')) vid = parsed.searchParams.get('v');
+          else {
+            const m = parsed.pathname.match(/^\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+            if (m) vid = m[1];
+          }
+        }
+        return (vid && /^[a-zA-Z0-9_-]{11}$/.test(vid)) ? vid : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function formatSalonMessageHtml(rawText) {
+      const textStr = String(rawText || '');
+      const urlRegex = /(https?:\/\/[^\s<>"']+)/gi;
+      let firstYoutubeId = null;
+
+      const linked = escapeHtml(textStr).replace(urlRegex, (match) => {
+        const cleanUrl = match.replace(/[.,!?;:)\]]+$/, '');
+        const trailing = match.slice(cleanUrl.length);
+        if (!firstYoutubeId) {
+          const ytId = extractSalonYoutubeId(cleanUrl);
+          if (ytId) firstYoutubeId = ytId;
+        }
+        return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="salon-msg-link">${cleanUrl}</a>${trailing}`;
+      }).replace(/\n/g, '<br>');
+
+      let ytCard = '';
+      if (firstYoutubeId) {
+        const ytWatch = `https://www.youtube.com/watch?v=${firstYoutubeId}`;
+        const ytThumb = `https://img.youtube.com/vi/${firstYoutubeId}/hqdefault.jpg`;
+        ytCard = `
+          <a href="${ytWatch}" target="_blank" rel="noopener noreferrer" class="salon-yt-link-card" title="Ouvrir la vidéo sur YouTube">
+            <div class="salon-yt-link-thumb">
+              <img src="${ytThumb}" alt="Aperçu lien YouTube" loading="lazy" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${firstYoutubeId}/mqdefault.jpg';">
+              <div class="salon-yt-link-play"><span>▶</span></div>
+            </div>
+            <div class="salon-yt-link-meta">
+              <strong>Vidéo YouTube partagée (lien)</strong>
+              <span>Regarder sur YouTube ↗</span>
+            </div>
+          </a>
+        `;
+      }
+
+      return `<p>${linked}</p>${ytCard}`;
+    }
+
+    salonFeedContainer.innerHTML = posts.map(p => {
+      const isThreadOpen = openReplyThreads.has(p.id);
+      const isQuotedNow = quotedSalonPost && quotedSalonPost.id === p.id;
+      const quotesCount = Number(p.quotesCount || 0);
+      return `
       <div class="salon-post" data-post-id="${p.id}" data-channel="${channelKey}">
         <div class="post-header">
           <img src="${escapeHtml(p.avatar)}" alt="${escapeHtml(p.name)}" class="post-avatar">
@@ -4364,7 +4546,13 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
           </div>
         </div>
         <div class="post-content">
-          <p>${escapeHtml(p.text)}</p>
+          ${p.quoted ? `
+            <div class="salon-quoted-ref">
+              <strong>↪ En référence à ${escapeHtml(p.quoted.author)}</strong>
+              <span>« ${escapeHtml(p.quoted.excerpt)} »</span>
+            </div>
+          ` : ''}
+          ${formatSalonMessageHtml(p.text)}
           ${p.image ? `
             <div class="salon-post-image-attachment">
               <img src="${p.image}" alt="Image jointe" class="salon-post-img" title="Cliquer pour agrandir" onclick="window.open(this.src, '_blank')">
@@ -4372,28 +4560,34 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
           ` : ''}
         </div>
         
-        <!-- Actions interactives : Réponses, Like, Répondre, Message privé -->
+        <!-- Actions interactives harmonisées : Réponses (repliées par défaut), Encouragements, Citer, Répondre, Message -->
         <div class="post-footer-actions">
-          <button type="button" class="post-action-pill btn-toggle-replies" data-post-id="${p.id}" title="Afficher ou masquer les réponses">
-            💬 <span class="replies-count">${p.replies.length}</span> ${p.replies.length > 1 ? 'réponses' : 'réponse'}
+          <button type="button" class="post-action-pill btn-toggle-replies ${isThreadOpen ? 'is-active' : ''}" data-post-id="${p.id}" aria-expanded="${isThreadOpen ? 'true' : 'false'}" title="Afficher ou masquer les réponses">
+            <span>💬 <span class="replies-count">${p.replies.length}</span> ${p.replies.length > 1 ? 'réponses' : 'réponse'}</span>
           </button>
           
           <button type="button" class="post-action-pill btn-encourage-post ${p.userLiked ? 'is-active' : ''}" data-post-id="${p.id}" title="Encourager cette publication">
-            ❤️ <span class="likes-count">${p.likes}</span> encouragements
+            <span>❤️ <span class="likes-count">${p.likes}</span> encouragements</span>
+          </button>
+
+          <button type="button" class="post-action-pill btn-quote-post ${isQuotedNow ? 'is-active' : ''}" data-post-id="${p.id}" title="Reprendre / citer ce message en référence">
+            <span>↪ ${quotesCount > 0 ? `Cité (${quotesCount})` : 'Citer'}</span>
           </button>
 
           <button type="button" class="post-action-pill btn-open-reply-inline" data-post-id="${p.id}" title="Rédiger une réponse publique">
-            ✍️ Répondre
+            <span>✍️ Répondre</span>
           </button>
 
           <button type="button" class="post-action-pill btn-dm-author" data-author-name="${escapeHtml(p.name)}" data-author-role="${escapeHtml(p.role)}" data-author-avatar="${escapeHtml(p.avatar)}" title="Envoyer un message privé à ${escapeHtml(p.name)}">
-            ✉️ Envoyer un message
+            <span>✉️ Message</span>
           </button>
         </div>
 
-        <!-- Fil des commentaires et réponses imbriquées -->
-        <div class="post-threaded-comments" id="thread-${p.id}">
-          ${p.replies.map(r => `
+        <!-- Fil des commentaires et réponses (masqué par défaut jusqu'au clic sur le nombre de réponses) -->
+        <div class="post-threaded-comments" id="thread-${p.id}" style="display:${isThreadOpen ? 'flex' : 'none'};">
+          ${p.replies.length === 0 ? `
+            <div style="font-size:0.8rem;color:#64748b;padding:0.25rem 0;">Aucune réponse pour le moment. Soyez le premier à répondre ci-dessous.</div>
+          ` : p.replies.map(r => `
             <div class="comment-reply-card">
               <div class="comment-reply-header">
                 <img src="${escapeHtml(r.avatar)}" alt="${escapeHtml(r.name)}" class="comment-reply-avatar">
@@ -4401,20 +4595,21 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
                 <span class="comment-reply-role">• ${escapeHtml(r.role)}</span>
                 <span class="comment-reply-time">${r.time}</span>
               </div>
-              <p class="comment-reply-text">${escapeHtml(r.text)}</p>
+              <div class="comment-reply-text">${formatSalonMessageHtml(r.text)}</div>
             </div>
           `).join('')}
 
           <!-- Champ de réponse inline -->
           <div class="inline-reply-input-box" id="replyBox-${p.id}">
-            <input type="text" class="inline-reply-input" placeholder="Répondre à ${escapeHtml(p.name.split(' ')[0])}..." data-post-id="${p.id}">
+            <input type="text" class="inline-reply-input" placeholder="Répondre à ${escapeHtml(p.name.split(' ')[0])} (texte ou lien)..." data-post-id="${p.id}">
             <button type="button" class="btn btn-primary btn-sm btn-submit-inline-reply" data-post-id="${p.id}">
               Répondre
             </button>
           </div>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   };
 
   // Gestion des clics sur les salons (canaux)
@@ -4425,14 +4620,14 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
         document.querySelectorAll('.salons-channels-list .channel-item').forEach(c => c.classList.remove('active'));
         ch.classList.add('active');
         const channelKey = ch.getAttribute('data-channel') || 'general';
+        openReplyThreads.clear();
         if (salonMainTitle) salonMainTitle.textContent = `Salon ${ch.textContent.trim()}`;
         renderSalonPosts(channelKey);
-        showToast(`Salon basculé sur ${ch.textContent.trim()}`);
       }
     });
   }
 
-  // Interactions dans le fil des salons : Likes, Toggles réponses, Réponses rapides & MP direct
+  // Interactions dans le fil des salons : Likes, Toggles réponses, Réponses rapides et MP direct
   if (salonFeedContainer) {
     salonFeedContainer.addEventListener('click', (e) => {
       // 1. Bouton Like / Encourager
@@ -4446,29 +4641,64 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
           likeBtn.classList.toggle('is-active', post.userLiked);
           const countEl = likeBtn.querySelector('.likes-count');
           if (countEl) countEl.textContent = post.likes;
-          showToast(post.userLiked ? "❤️ Encouragement envoyé !" : "Encouragement retiré");
         }
         return;
       }
 
-      // 2. Bascule d'affichage du fil de commentaires
+      // 2. Bascule d'affichage du fil de commentaires (replié par défaut)
       const toggleRepliesBtn = e.target.closest('.btn-toggle-replies');
       if (toggleRepliesBtn) {
         const postId = toggleRepliesBtn.getAttribute('data-post-id');
         const thread = document.getElementById(`thread-${postId}`);
         if (thread) {
-          const isHidden = thread.style.display === 'none';
-          thread.style.display = isHidden ? 'flex' : 'none';
+          const willOpen = thread.style.display === 'none' || !thread.style.display;
+          thread.style.display = willOpen ? 'flex' : 'none';
+          if (willOpen) {
+            openReplyThreads.add(postId);
+          } else {
+            openReplyThreads.delete(postId);
+          }
+          toggleRepliesBtn.classList.toggle('is-active', willOpen);
+          toggleRepliesBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         }
         return;
       }
 
-      // 3. Bouton "Répondre" : focus sur le champ de réponse inline
+      // 3. Bouton "Citer / Reprendre un message en référence"
+      const quoteBtn = e.target.closest('.btn-quote-post');
+      if (quoteBtn) {
+        const postId = quoteBtn.getAttribute('data-post-id');
+        const post = findPostById(postId);
+        if (post) {
+          const excerpt = (post.text || 'Image partagée').replace(/\s+/g, ' ').trim().slice(0, 120);
+          quotedSalonPost = { id: post.id, author: post.name, excerpt };
+          salonFeedContainer.querySelectorAll('.btn-quote-post').forEach(b => {
+            b.classList.toggle('is-active', b.getAttribute('data-post-id') === postId);
+          });
+          if (salonQuotePreviewText) {
+            salonQuotePreviewText.innerHTML = `<strong>↪ En référence à ${escapeHtml(post.name)} :</strong> « ${escapeHtml(excerpt)} »`;
+          }
+          if (salonQuotePreviewBox) salonQuotePreviewBox.style.display = 'flex';
+          if (inlineSalonPostInput) {
+            inlineSalonPostInput.focus();
+            inlineSalonPostInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+        return;
+      }
+
+      // 4. Bouton "Répondre" : ouvre le fil et place le curseur dans le champ inline
       const openReplyBtn = e.target.closest('.btn-open-reply-inline');
       if (openReplyBtn) {
         const postId = openReplyBtn.getAttribute('data-post-id');
+        openReplyThreads.add(postId);
         const thread = document.getElementById(`thread-${postId}`);
         if (thread) thread.style.display = 'flex';
+        const toggleBtn = salonFeedContainer.querySelector(`.btn-toggle-replies[data-post-id="${postId}"]`);
+        if (toggleBtn) {
+          toggleBtn.classList.add('is-active');
+          toggleBtn.setAttribute('aria-expanded', 'true');
+        }
         const input = document.querySelector(`.inline-reply-input[data-post-id="${postId}"]`);
         if (input) {
           input.focus();
@@ -4531,8 +4761,9 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
     };
 
     post.replies.push(newReply);
-    renderSalonPosts(activeChannelKey);
-    showToast("💬 Votre réponse a été publiée avec succès !");
+    openReplyThreads.add(postId);
+    renderSalonPosts(activeChannelKey, false);
+    showToast("💬 Votre réponse a été publiée !");
   }
 
   // Compositeur de message intégré en bas du salon actif
@@ -4545,8 +4776,38 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
   const salonImageAttachmentPreview = document.getElementById('salonImageAttachmentPreview');
   const attachedImageElement = document.getElementById('attachedImageElement');
   const btnRemoveAttachedImage = document.getElementById('btnRemoveAttachedImage');
+  const btnInsertSalonLink = document.getElementById('btnInsertSalonLink');
+  const salonQuotePreviewBox = document.getElementById('salonQuotePreviewBox');
+  const salonQuotePreviewText = document.getElementById('salonQuotePreviewText');
+  const btnCancelSalonQuote = document.getElementById('btnCancelSalonQuote');
 
   let attachedSalonImageDataUrl = null;
+
+  if (btnCancelSalonQuote) {
+    btnCancelSalonQuote.addEventListener('click', () => {
+      quotedSalonPost = null;
+      if (salonQuotePreviewBox) salonQuotePreviewBox.style.display = 'none';
+      if (salonFeedContainer) {
+        salonFeedContainer.querySelectorAll('.btn-quote-post.is-active').forEach(b => b.classList.remove('is-active'));
+      }
+    });
+  }
+
+  if (btnInsertSalonLink && inlineSalonPostInput) {
+    btnInsertSalonLink.addEventListener('click', () => {
+      const url = window.prompt("Collez le lien à partager (ex. lien YouTube ou site web) :", "https://");
+      if (!url) return;
+      const trimmed = url.trim();
+      if (!/^https?:\/\/.+/i.test(trimmed)) {
+        showToast("Veuillez saisir un lien valide commençant par https:// ou http://");
+        return;
+      }
+      const sep = inlineSalonPostInput.value && !inlineSalonPostInput.value.endsWith(' ') ? ' ' : '';
+      inlineSalonPostInput.value += sep + trimmed;
+      inlineSalonPostInput.focus();
+      showToast("🔗 Lien ajouté dans votre message !");
+    });
+  }
 
   if (salonComposerAvatar) salonComposerAvatar.src = memberAvatar;
 
@@ -4572,20 +4833,30 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
     });
   }
 
-  // Sélection et prévisualisation d'une image jointe
+  // Sélection et prévisualisation d'une image jointe (PNG/JPG/WEBP/GIF uniquement, max 3 Mo — pas de fichier vidéo)
   if (salonImageFileInput) {
     salonImageFileInput.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (evt) => {
-          attachedSalonImageDataUrl = evt.target.result;
-          if (attachedImageElement) attachedImageElement.src = attachedSalonImageDataUrl;
-          if (salonImageAttachmentPreview) salonImageAttachmentPreview.style.display = 'flex';
-          showToast("🖼️ Image ajoutée à votre message !");
-        };
-        reader.readAsDataURL(file);
+      if (!file) return;
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+      if (!allowedTypes.includes(file.type)) {
+        salonImageFileInput.value = '';
+        showToast("Seules les photos (PNG, JPG, WEBP, GIF) et les liens sont autorisés.");
+        return;
       }
+      if (file.size > 3 * 1024 * 1024) {
+        salonImageFileInput.value = '';
+        showToast("L'image dépasse 3 Mo. Veuillez choisir une photo plus légère.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        attachedSalonImageDataUrl = evt.target.result;
+        if (attachedImageElement) attachedImageElement.src = attachedSalonImageDataUrl;
+        if (salonImageAttachmentPreview) salonImageAttachmentPreview.style.display = 'flex';
+        showToast("🖼️ Image ajoutée à votre message !");
+      };
+      reader.readAsDataURL(file);
     });
   }
 
@@ -4612,16 +4883,25 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       const text = inlineSalonPostInput.value.trim();
       if (!text && !attachedSalonImageDataUrl) return;
 
+      if (quotedSalonPost && quotedSalonPost.id) {
+        const quotedOriginal = findPostById(quotedSalonPost.id);
+        if (quotedOriginal) {
+          quotedOriginal.quotesCount = Number(quotedOriginal.quotesCount || 0) + 1;
+        }
+      }
+
       const newPost = {
         id: `post-${Date.now()}`,
         name: memberName,
-        role: "Administrateur One Vision",
+        role: "Membre One Vision",
         tag: `# ${activeChannelKey}`,
         avatar: memberAvatar,
         time: "À l'instant",
-        text: text || "A partagé une image",
+        text: text || "",
+        quoted: quotedSalonPost ? { author: quotedSalonPost.author, excerpt: quotedSalonPost.excerpt } : null,
         image: attachedSalonImageDataUrl || null,
         likes: 1,
+        quotesCount: 0,
         userLiked: true,
         replies: []
       };
@@ -4638,16 +4918,18 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' },
           body: JSON.stringify({
             channel: activeChannelKey,
-            content: text || "A partagé une image"
+            content: (quotedSalonPost ? `[En réponse à ${quotedSalonPost.author} : "${quotedSalonPost.excerpt}"] ` : '') + (text || "A partagé une image")
           })
         }).catch(err => console.log('Chat backend sync:', err));
       }
 
-      renderSalonPosts(activeChannelKey);
-      inlineSalonPostInput.value = '';
+      quotedSalonPost = null;
       attachedSalonImageDataUrl = null;
+      renderSalonPosts(activeChannelKey, false);
+      inlineSalonPostInput.value = '';
       if (salonImageFileInput) salonImageFileInput.value = '';
       if (salonImageAttachmentPreview) salonImageAttachmentPreview.style.display = 'none';
+      if (salonQuotePreviewBox) salonQuotePreviewBox.style.display = 'none';
       if (salonEmojiPicker) salonEmojiPicker.style.display = 'none';
       showToast(`🎉 Message publié dans le salon #${activeChannelKey} !`);
     });
@@ -4696,7 +4978,7 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
         {
           id: `init-${slug}`,
           name: memberName,
-          role: "Fondateur & Administrateur",
+          role: "Fondateur et Administrateur",
           tag: `# ${slug}`,
           avatar: memberAvatar,
           time: "À l'instant",
@@ -4731,11 +5013,11 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
   // Rendu initial du salon général
   renderSalonPosts('general');
 
-  // 8. Modèles & Outils : Téléchargements de Documents & Boîte de Dialogue des Formats
+  // 8. Modèles et Outils : Téléchargements de Documents et Boîte de Dialogue des Formats
   const resourceCatalog = {
     contrat: {
       title: "Modèle de Contrat de Prestation Freelance",
-      subtitle: "Document juridique validé pour freelances, consultants & coachs",
+      subtitle: "Document juridique validé pour freelances, consultants et coachs",
       icon: "📄",
       description: "Ce modèle certifié protège vos prestations et sécurise vos acomptes. Vous pouvez télécharger la version PDF prête à être signée ou la version Word modifiable pour adapter les clauses, délais et tarifs à votre activité.",
       options: [
@@ -4760,7 +5042,7 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       ]
     },
     trame: {
-      title: "Trame d'Appel Découverte & Closing Éthique",
+      title: "Trame d'Appel Découverte et Closing Éthique",
       subtitle: "Script étape par étape en 6 phases (Taux de conversion moyen : 42%)",
       icon: "🎯",
       description: "La structure complète pour mener un entretien de qualification fluide et closer sans pression commerciale. Téléchargez la fiche de synthèse rapide en PDF ou la version Word pour personnaliser les questions de cadrage.",
@@ -4786,8 +5068,8 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
       ]
     },
     simulateur: {
-      title: "Simulateur de Rentabilité & Tarifs Horaires",
-      subtitle: "Calculateur automatisé de TJM & seuil de viabilité financière",
+      title: "Simulateur de Rentabilité et Tarifs Horaires",
+      subtitle: "Calculateur automatisé de TJM et seuil de viabilité financière",
       icon: "📊",
       description: "Déterminez le prix exact de vos offres en tenant compte de vos charges URSSAF, de vos congés et de votre temps facturable. Téléchargez le guide explicatif complet ou la matrice Excel avec formules automatiques.",
       options: [
@@ -4946,10 +5228,10 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
     if (res === 'contrat') {
       if (ext === 'pdf') {
         const contratPdf = `%PDF-1.4
-% CONTRAT DE PRESTATION DE SERVICES FREELANCE & COACHING
+% CONTRAT DE PRESTATION DE SERVICES FREELANCE et COACHING
 ==============================================================
 Édité par : One Vision Community (Espace Membre)
-Validé par juriste d'affaires spécialisé Web, Conseil & Formation
+Validé par juriste d'affaires spécialisé Web, Conseil et Formation
 
 ENTRE LES SOUSSIGNÉS :
 Le Prestataire : [Nom de votre entreprise / Freelance]
@@ -4977,7 +5259,7 @@ Signature du Prestataire :                   Signature du Client :
 `;
         downloadBlobFile('Contrat_Prestation_Freelance_OneVision.pdf', contratPdf, 'application/pdf');
       } else {
-        const contratDocx = `CONTRAT DE PRESTATION DE SERVICES FREELANCE & COACHING (FORMAT WORD EDITABLE)
+        const contratDocx = `CONTRAT DE PRESTATION DE SERVICES FREELANCE et COACHING (FORMAT WORD EDITABLE)
 One Vision Community - Document Officiel
 ... (Document complet prêt à l'emploi avec clauses de garantie et paiement) ...`;
         downloadBlobFile('Contrat_Prestation_Freelance_OneVision.docx', contratDocx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -4985,11 +5267,11 @@ One Vision Community - Document Officiel
     } else if (res === 'trame') {
       if (ext === 'pdf') {
         const tramePdf = `%PDF-1.4
-% TRAME D'APPEL DÉCOUVERTE & CLOSING ÉTHIQUE EN 6 ÉTAPES
+% TRAME D'APPEL DÉCOUVERTE et CLOSING ÉTHIQUE EN 6 ÉTAPES
 =========================================================
 Méthode One Vision Community • Taux de conversion moyen : 42%
 
-PHASE 1 : LE BRIS DE GLACE & CADRAGE (3 minutes)
+PHASE 1 : LE BRIS DE GLACE et CADRAGE (3 minutes)
 - "Bonjour [Prénom], ravi d'échanger avec vous aujourd'hui. L'objectif des 30 prochaines minutes est de faire un état des lieux de votre activité, de comprendre vos blocages actuels et de voir en toute franchise si je suis la bonne personne pour vous aider. Ça vous convient ?"
 
 PHASE 2 : LA SITUATION ACTUELLE (5 minutes)
@@ -5007,20 +5289,20 @@ PHASE 4 : LES BLOCAGES CLÉS (7 minutes)
 PHASE 5 : LA PRÉSENTATION DE L'OFFRE ADAPTÉE (7 minutes)
 - "Au vu de ce que vous venez de me décrire, voici le plan d'action en 3 piliers que nous mettrions en place..."
 
-PHASE 6 : LE CLOSING & TRAITEMENT DES QUESTIONS (5 minutes)
+PHASE 6 : LE CLOSING et TRAITEMENT DES QUESTIONS (5 minutes)
 - "Sur une échelle de 1 à 10, où vous situez-vous par rapport à ce projet ?"
 - "Avez-vous des questions sur les modalités de démarrage ?"
 `;
         downloadBlobFile('Trame_Appel_Decouverte_Closing.pdf', tramePdf, 'application/pdf');
       } else {
-        const trameDocx = `TRAME D'APPEL DÉCOUVERTE & CLOSING ÉTHIQUE (FORMAT WORD MODIFIABLE)
+        const trameDocx = `TRAME D'APPEL DÉCOUVERTE et CLOSING ÉTHIQUE (FORMAT WORD MODIFIABLE)
 ... (Script complet mot-à-mot avec réponses aux objections) ...`;
         downloadBlobFile('Trame_Appel_Decouverte_Closing.docx', trameDocx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       }
     } else if (res === 'simulateur') {
       if (ext === 'pdf') {
         const simuPdf = `%PDF-1.4
-% GUIDE PRATIQUE DU SIMULATEUR DE RENTABILITÉ & TAUX JOURNALIER
+% GUIDE PRATIQUE DU SIMULATEUR DE RENTABILITÉ et TAUX JOURNALIER
 ===============================================================
 One Vision Community - Guide méthodologique de calcul du TJM
 
@@ -5037,10 +5319,10 @@ Exemple : Pour 5 000 € HT facturés sur 12 jours = TJM minimum conseillé de 4
         const csvContent = `Catégorie,Indicateur,Valeur mensuelle (€),Commentaires
 Revenus,Objectif de chiffre d'affaires,5000,Objectif net avant impôts
 Charges,Cotisations sociales URSSAF (22%),1100,Régime micro-entreprise
-Charges,Outils logiciels et abonnements,150,SaaS & outils métiers
+Charges,Outils logiciels et abonnements,150,SaaS et outils métiers
 Charges,Assurance et compte pro,60,Frais fixes indispensables
 Temps,Jours travaillés par mois,18,Moyenne sur l'année
-Temps,Jours facturés aux clients,12,6 jours dédiés à l'administratif & prospection
+Temps,Jours facturés aux clients,12,6 jours dédiés à l'administratif et prospection
 Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer par jour
 `;
         downloadBlobFile('Simulateur_Rentabilite_TJM_OneVision.csv', csvContent, 'text/csv;charset=utf-8;');
@@ -5048,7 +5330,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     }
   }
 
-  // Intégration Directe Google Calendar (Rappel & Agenda)
+  // Intégration Directe Google Calendar (Rappel et Agenda)
   function addToGoogleCalendar(title, dates, details, location) {
     const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${encodeURIComponent(dates)}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(location)}`;
     window.open(gcalUrl, '_blank', 'noopener,noreferrer');
@@ -5066,7 +5348,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     }
   });
 
-  // 9. Messagerie Privée avec Historique d'Échanges & Réponse Automatique Réaliste
+  // 9. Messagerie Privée avec Historique d'Échanges et Réponse Automatique Réaliste
   const directMessageModal = document.getElementById('directMessageModal');
   const closeDirectMessageModalBtn = document.getElementById('closeDirectMessageModalBtn');
   const backdropDirectMessage = document.getElementById('backdropDirectMessage');
@@ -5350,7 +5632,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     });
   }
 
-  // 9c. Profil Détaillé des Membres & Accomplissements Professionnels
+  // 9c. Profil Détaillé des Membres et Accomplissements Professionnels
   const memberProfileModal = document.getElementById('memberProfileModal');
   const closeMemberProfileModalBtn = document.getElementById('closeMemberProfileModalBtn');
   const backdropMemberProfile = document.getElementById('backdropMemberProfile');
@@ -5379,9 +5661,9 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     "aurore": {
       id: "aurore",
       name: "Aurore M.",
-      role: "Fondatrice Studio Créatif & Directrice Artistique",
-      subRole: "Direction Artistique, Design de Marques & Webflow",
-      badge: "🎨 Experte Branding & DA",
+      role: "Fondatrice Studio Créatif et Directrice Artistique",
+      subRole: "Direction Artistique, Design de Marques et Webflow",
+      badge: "🎨 Experte Branding et DA",
       avatar: "./img/avatar-aurore.jpg",
       location: "Paris, France",
       tenure: "8 mois",
@@ -5395,8 +5677,8 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
       skills: ["Identité Visuelle Premium", "Direction Artistique Figma", "Design de Pages de Vente", "Webflow", "Refonte Graphique d'Offres"],
       socials: [
         { type: "linkedin", name: "LinkedIn Pro", handle: "linkedin.com/in/aurore-design", url: "https://www.linkedin.com/in/aurore-design", icon: "💼" },
-        { type: "website", name: "Site Web & Portfolio", handle: "aurore-studio.design", url: "https://aurore-studio.design", icon: "🌐" },
-        { type: "community", name: "Canal Créatif & Veille", handle: "t.me/creatif_brand_hub", url: "https://t.me/creatif_brand_hub", icon: "💬" }
+        { type: "website", name: "Site Web et Portfolio", handle: "aurore-studio.design", url: "https://aurore-studio.design", icon: "🌐" },
+        { type: "community", name: "Canal Créatif et Veille", handle: "t.me/creatif_brand_hub", url: "https://t.me/creatif_brand_hub", icon: "💬" }
       ],
       links: {
         website: "https://aurore-studio.design",
@@ -5410,9 +5692,9 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     "cyril": {
       id: "cyril",
       name: "Cyril D.",
-      role: "Coach Business & Mentor High-Ticket",
-      subRole: "Fondateur Mentorat One Vision & Stratège Commercial",
-      badge: "👑 Mentor & Host Officiel",
+      role: "Coach Business et Mentor High-Ticket",
+      subRole: "Fondateur Mentorat One Vision et Stratège Commercial",
+      badge: "👑 Mentor et Host Officiel",
       avatar: "./img/avatar-cyril.jpg",
       location: "Lyon, France",
       tenure: "1 an et 4 mois",
@@ -5423,7 +5705,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
         partners: "45"
       },
       about: "Ancien dirigeant d'agence et consultant en stratégie commerciale, j'aide les freelances et prestataires de services à sortir de la précarité du tarif horaire pour packager des accompagnements complets à plus de 2 000€ et structurer un pipeline commercial prévisible et serein.",
-      skills: ["Packaging d'Offres 2000€+", "Closing & Négociation Éthique", "Stratégie Prix & TJM", "Prospection Grand Compte", "Scaling Solo"],
+      skills: ["Packaging d'Offres 2000€+", "Closing et Négociation Éthique", "Stratégie Prix et TJM", "Prospection Grand Compte", "Scaling Solo"],
       socials: [
         { type: "linkedin", name: "LinkedIn Pro", handle: "linkedin.com/in/cyril-mentor", url: "https://www.linkedin.com/in/cyril-mentor", icon: "💼" },
         { type: "website", name: "Cabinet de Conseil", handle: "cyrild-conseil.fr", url: "https://cyrild-conseil.fr", icon: "🌐" },
@@ -5441,8 +5723,8 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     "florian": {
       id: "florian",
       name: "Florian L.",
-      role: "Consultant Stratégie B2B & Prospection LinkedIn",
-      subRole: "Growth Engineer & Spécialiste Acquisition Outbound",
+      role: "Consultant Stratégie B2B et Prospection LinkedIn",
+      subRole: "Growth Engineer et Spécialiste Acquisition Outbound",
       badge: "💼 Expert Prospection B2B",
       avatar: "./img/avatar-florian.jpg",
       location: "Bruxelles, Belgique",
@@ -5472,8 +5754,8 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     "sarah": {
       id: "sarah",
       name: "Sarah B.",
-      role: "Copywriter & Formatrice en Vente Écrite",
-      subRole: "Conception de Pages de Vente & Séquences Emailing",
+      role: "Copywriter et Formatrice en Vente Écrite",
+      subRole: "Conception de Pages de Vente et Séquences Emailing",
       badge: "✒️ Copywriter Certifiée",
       avatar: "./img/avatar-sarah.jpg",
       location: "Bordeaux, France",
@@ -5488,7 +5770,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
       skills: ["Pages de Vente Persuasives", "Emails de Lancement", "Newsletters Hebdomadaires", "Psychologie de Conversion", "Storytelling"],
       socials: [
         { type: "linkedin", name: "LinkedIn Pro", handle: "linkedin.com/in/sarah-copywriter", url: "https://www.linkedin.com/in/sarah-copywriter", icon: "💼" },
-        { type: "website", name: "Études de Cas & Portfolio", handle: "sarahb-copywriting.com", url: "https://sarahb-copywriting.com", icon: "🌐" },
+        { type: "website", name: "Études de Cas et Portfolio", handle: "sarahb-copywriting.com", url: "https://sarahb-copywriting.com", icon: "🌐" },
         { type: "community", name: "Newsletter Substack", handle: "sarahb.substack.com", url: "https://sarahb.substack.com", icon: "💬" }
       ],
       links: {
@@ -5503,9 +5785,9 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     "alexandre": {
       id: "alexandre",
       name: "Alexandre L.",
-      role: "Architecte No-Code & Automatisations IA",
-      subRole: "Expert Make, Zapier & Intégrations Stripe / Notion",
-      badge: "⚡ Expert No-Code & Workflows",
+      role: "Architecte No-Code et Automatisations IA",
+      subRole: "Expert Make, Zapier et Intégrations Stripe / Notion",
+      badge: "⚡ Expert No-Code et Workflows",
       avatar: "./img/avatar-marc.jpg",
       location: "Nantes, France",
       tenure: "5 mois",
@@ -5516,11 +5798,11 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
         partners: "24"
       },
       about: "J'élimine les tâches répétitives et chronophages des indépendants en concevant des architectures No-Code robustes reliant Stripe, Notion, Airtable, Make et l'IA. Libérez 10 à 15 heures par semaine sur votre gestion administrative et facturation.",
-      skills: ["Make (Integromat)", "Zapier Avancé", "Intégrations IA & ChatGPT", "Stripe Customer Portal", "CRM Notion & Airtable"],
+      skills: ["Make (Integromat)", "Zapier Avancé", "Intégrations IA et ChatGPT", "Stripe Customer Portal", "CRM Notion et Airtable"],
       socials: [
         { type: "linkedin", name: "LinkedIn Pro", handle: "linkedin.com/in/alexandre-nocode", url: "https://www.linkedin.com/in/alexandre-nocode", icon: "💼" },
-        { type: "website", name: "Plateforme & Démos No-Code", handle: "alexandre-nocode.io", url: "https://alexandre-nocode.io", icon: "🌐" },
-        { type: "community", name: "Club No-Code & IA", handle: "t.me/nocode_ia_france", url: "https://t.me/nocode_ia_france", icon: "💬" }
+        { type: "website", name: "Plateforme et Démos No-Code", handle: "alexandre-nocode.io", url: "https://alexandre-nocode.io", icon: "🌐" },
+        { type: "community", name: "Club No-Code et IA", handle: "t.me/nocode_ia_france", url: "https://t.me/nocode_ia_france", icon: "💬" }
       ],
       links: {
         website: "https://alexandre-nocode.io",
@@ -5534,9 +5816,9 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     "thomas": {
       id: "thomas",
       name: "Thomas R.",
-      role: "Mentor Leadership & Posture Dirigeant",
-      subRole: "Psychologie de la Haute Performance & Déblocage Mental",
-      badge: "🧠 Coach Leadership & Mindset",
+      role: "Mentor Leadership et Posture Dirigeant",
+      subRole: "Psychologie de la Haute Performance et Déblocage Mental",
+      badge: "🧠 Coach Leadership et Mindset",
       avatar: "./img/avatar-cyril.jpg",
       location: "Genève, Suisse",
       tenure: "1 an et 1 mois",
@@ -5547,7 +5829,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
         partners: "40"
       },
       about: "J'accompagne les entrepreneurs ambitieux à briser leur plafond de verre psychologique, éliminer le syndrome de l'imposteur face aux clients d'envergure et maintenir une clarté stratégique sans s'épuiser. Animateur fidèle du rendez-vous du dimanche soir.",
-      skills: ["Psychologie de la Haute Performance", "Posture Dirigeant", "Gestion du Doute & Résilience", "Vision Stratégique", "Déblocage Mental"],
+      skills: ["Psychologie de la Haute Performance", "Posture Dirigeant", "Gestion du Doute et Résilience", "Vision Stratégique", "Déblocage Mental"],
       socials: [
         { type: "linkedin", name: "LinkedIn Pro", handle: "linkedin.com/in/thomas-leadership", url: "https://www.linkedin.com/in/thomas-leadership", icon: "💼" },
         { type: "website", name: "Cabinet Suisse Leadership", handle: "thomasr-leadership.ch", url: "https://thomasr-leadership.ch", icon: "🌐" },
@@ -5567,31 +5849,116 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
   // Éléments de la page dédiée Profil Membre (#tab-profil-membre)
   const tabProfilMembre = document.getElementById('tab-profil-membre');
   const btnBackFromMemberProfile = document.getElementById('btnBackFromMemberProfile');
+  const memberPageBanner = document.getElementById('memberPageBanner');
   const memberPageAvatar = document.getElementById('memberPageAvatar');
   const memberPageName = document.getElementById('memberPageName');
   const memberPageBadgeRole = document.getElementById('memberPageBadgeRole');
-  const memberPageBadgeVerified = document.getElementById('memberPageBadgeVerified');
   const memberPageRoleSub = document.getElementById('memberPageRoleSub');
   const memberPageLocation = document.getElementById('memberPageLocation');
   const memberPageTenure = document.getElementById('memberPageTenure');
-  const memberPageStatProjects = document.getElementById('memberPageStatProjects');
-  const memberPageStatRating = document.getElementById('memberPageStatRating');
-  const memberPageStatLives = document.getElementById('memberPageStatLives');
-  const memberPageStatPartners = document.getElementById('memberPageStatPartners');
   const memberPageAbout = document.getElementById('memberPageAbout');
   const memberPageSkills = document.getElementById('memberPageSkills');
   const memberPageSocialsList = document.getElementById('memberPageSocialsList');
   const btnMemberPageSendDm = document.getElementById('btnMemberPageSendDm');
+  const btnMemberPageEditOwn = document.getElementById('btnMemberPageEditOwn');
   const btnMemberPageCopyLink = document.getElementById('btnMemberPageCopyLink');
-  const btnMemberPageQuickConnect = document.getElementById('btnMemberPageQuickConnect');
 
-  // Navigation vers la page dédiée complète du membre (remplace l'ancienne pop-up)
+  const DEFAULT_PROFILE_BANNER = 'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #0ea5e9 100%)';
+
+  function applyBannerBackground(el, bannerVal) {
+    if (!el) return;
+    const val = (bannerVal || '').trim() || DEFAULT_PROFILE_BANNER;
+    if (/^(data:image\/|https?:\/\/|\.?\/)/i.test(val)) {
+      el.style.background = '';
+      el.style.backgroundImage = `url("${val.replace(/"/g, '%22')}")`;
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+    } else {
+      el.style.backgroundImage = '';
+      el.style.background = val;
+    }
+  }
+
+  function formatDisplayHandle(url) {
+    try {
+      const parsed = new URL(url.startsWith('http') ? url : 'https://' + url);
+      return (parsed.hostname.replace(/^www\./, '') + parsed.pathname.replace(/\/$/, '')).slice(0, 42);
+    } catch (e) {
+      return url.slice(0, 42);
+    }
+  }
+
+  function normalizeProfileLink(url) {
+    const t = String(url || '').trim();
+    if (!t) return '';
+    return /^https?:\/\//i.test(t) ? t : 'https://' + t;
+  }
+
+  function getStoredProfileData() {
+    const phpProf = (typeof window !== 'undefined' && window.OV_CURRENT_USER_PROFILE) ? window.OV_CURRENT_USER_PROFILE : null;
+    const pick = (lsKey, phpKey, fallback) => {
+      const lsVal = localStorage.getItem(lsKey);
+      if (lsVal !== null && lsVal !== '') return lsVal;
+      if (phpProf && phpProf[phpKey]) return phpProf[phpKey];
+      return fallback;
+    };
+    return {
+      name: pick('ov_member_name', 'full_name', memberName || 'Katahana Désiré'),
+      role: pick('ov_member_role', 'job_title', 'Entrepreneur et Fondateur'),
+      phone: pick('ov_member_phone', 'phone', memberPhone || '+33 6 84 92 10 33'),
+      avatar: pick('ov_member_avatar', 'avatar', memberAvatar || './img/avatar-maxime.jpg'),
+      banner: pick('ov_member_banner', 'banner', DEFAULT_PROFILE_BANNER),
+      location: pick('ov_member_location', 'location', 'Paris, France'),
+      bio: pick('ov_member_bio', 'bio', "Entrepreneur passionné et membre actif de One Vision Community. N'hésitez pas à consulter mes liens professionnels ci-contre pour découvrir mon activité."),
+      skills: pick('ov_member_skills', 'skills', 'Stratégie Business, Marketing Digital, Développement de projets'),
+      linkedin: pick('ov_member_linkedin', 'linkedin_url', ''),
+      website: pick('ov_member_website', 'website_url', ''),
+      creative: pick('ov_member_creative', 'creative_url', ''),
+      otherSocial: pick('ov_member_other_social', 'other_social_url', '')
+    };
+  }
+
+  function getOwnMemberProfile() {
+    const d = getStoredProfileData();
+    const parsedSkills = d.skills
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    const socials = [];
+    if (d.linkedin) socials.push({ type: 'linkedin', name: 'LinkedIn Pro', handle: formatDisplayHandle(d.linkedin), url: normalizeProfileLink(d.linkedin), icon: '💼' });
+    if (d.website) socials.push({ type: 'website', name: 'Site Web et Portfolio', handle: formatDisplayHandle(d.website), url: normalizeProfileLink(d.website), icon: '🌐' });
+    if (d.creative) socials.push({ type: 'creative', name: 'Canal Créatif', handle: formatDisplayHandle(d.creative), url: normalizeProfileLink(d.creative), icon: '🎨' });
+    if (d.otherSocial) socials.push({ type: 'other', name: 'Autre Réseau', handle: formatDisplayHandle(d.otherSocial), url: normalizeProfileLink(d.otherSocial), icon: '🔗' });
+
+    return {
+      id: 'me',
+      isSelf: true,
+      name: d.name,
+      role: d.role,
+      subRole: d.role,
+      badge: `💼 ${d.role || 'Membre One Vision'}`,
+      avatar: d.avatar,
+      banner: d.banner,
+      location: d.location || 'France',
+      tenure: 'Membre actif',
+      about: d.bio,
+      skills: parsedSkills.length > 0 ? parsedSkills : ['Entrepreneuriat', 'Réseau et Entraide'],
+      socials
+    };
+  }
+
+  // Navigation vers la page dédiée complète du membre
   function openMemberProfilePage(memberId) {
-    const member = membersDirectoryData[memberId] || membersDirectoryData["aurore"];
+    const member = (memberId === 'me')
+      ? getOwnMemberProfile()
+      : (membersDirectoryData[memberId] || membersDirectoryData["aurore"]);
     activeProfileMember = member;
 
     // Fermer l'ancienne modale si elle était ouverte
     if (memberProfileModal) memberProfileModal.style.display = 'none';
+
+    // Bannière de couverture du membre
+    applyBannerBackground(memberPageBanner, member.banner || DEFAULT_PROFILE_BANNER);
 
     // Remplissage des informations du membre
     if (memberPageAvatar) {
@@ -5601,51 +5968,79 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     if (memberPageName) memberPageName.textContent = member.name;
     if (memberPageBadgeRole) memberPageBadgeRole.textContent = member.badge;
     if (memberPageRoleSub) memberPageRoleSub.textContent = member.subRole || member.role;
-    if (memberPageLocation) memberPageLocation.textContent = `📍 ${member.location.split('•')[0].trim()}`;
-    if (memberPageTenure) memberPageTenure.textContent = `🗓️ Membre actif depuis ${member.tenure || '6 mois'} (One Vision)`;
+    if (memberPageLocation) memberPageLocation.textContent = `📍 ${(member.location || 'France').split('•')[0].trim()}`;
+    if (memberPageTenure) memberPageTenure.textContent = `🗓️ Membre actif ${member.isSelf ? '(Votre profil)' : `depuis ${member.tenure || '6 mois'}`} (One Vision)`;
 
-    // Remplissage des statistiques
-    if (memberPageStatProjects) memberPageStatProjects.textContent = member.stats.missions;
-    if (memberPageStatRating) memberPageStatRating.textContent = member.stats.rating;
-    if (memberPageStatLives) memberPageStatLives.textContent = member.stats.lives;
-    if (memberPageStatPartners) memberPageStatPartners.textContent = member.stats.partners || '28';
+    // Boutons d'action selon son propre profil ou celui d'un autre membre
+    if (btnMemberPageEditOwn) btnMemberPageEditOwn.style.display = member.isSelf ? 'inline-flex' : 'none';
+    if (btnMemberPageSendDm) btnMemberPageSendDm.style.display = member.isSelf ? 'none' : 'inline-flex';
 
-    // Ce que la personne fait dans la vie & Bio
+    // Ce que la personne fait dans la vie et Bio
     if (memberPageAbout) memberPageAbout.textContent = member.about;
 
     // Compétences clés
     if (memberPageSkills) {
-      memberPageSkills.innerHTML = member.skills.map(s => `
+      memberPageSkills.innerHTML = (member.skills || []).map(s => `
         <span class="member-page-skill-badge">✓ ${escapeHtml(s)}</span>
       `).join('');
     }
 
-    // Réseaux sociaux & liens directs cliquables (LinkedIn, Site, etc.)
+    // Réseaux sociaux et liens directs cliquables (LinkedIn, Site, Portfolio, Canal créatif)
     if (memberPageSocialsList) {
-      const socList = member.socials || [
+      const socList = member.socials || (member.links ? [
         { type: "linkedin", name: "LinkedIn Pro", handle: member.links.linkedinDisplay, url: member.links.linkedin, icon: "💼" },
-        { type: "website", name: "Site Web & Portfolio", handle: member.links.websiteDisplay, url: member.links.website, icon: "🌐" },
-        { type: "community", name: "Canal / Veille", handle: member.links.communityDisplay, url: member.links.community, icon: "💬" }
-      ];
+        { type: "website", name: "Site Web et Portfolio", handle: member.links.websiteDisplay, url: member.links.website, icon: "🌐" },
+        { type: "community", name: "Canal Créatif", handle: member.links.communityDisplay, url: member.links.community, icon: "🎨" }
+      ] : []);
 
-      memberPageSocialsList.innerHTML = socList.map(soc => `
-        <a href="${soc.url}" target="_blank" rel="noopener noreferrer" class="member-social-link-btn" title="Ouvrir ${escapeHtml(soc.name)} (${escapeHtml(soc.url)})">
-          <span class="social-btn-icon">${soc.icon}</span>
-          <div class="social-btn-text">
-            <strong>${escapeHtml(soc.name)}</strong>
-            <span>${escapeHtml(soc.handle)}</span>
+      if (socList.length === 0) {
+        memberPageSocialsList.innerHTML = `
+          <div style="padding:0.9rem;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:0.84rem;color:#64748b;">
+            Aucun lien renseigné pour le moment.${member.isSelf ? ' Cliquez sur <strong>Modifier mon profil</strong> pour ajouter votre LinkedIn Pro, site web, portfolio ou canal créatif.' : ''}
           </div>
-          <span class="social-btn-arrow">↗</span>
-        </a>
-      `).join('');
+        `;
+      } else {
+        memberPageSocialsList.innerHTML = socList.map(soc => `
+          <a href="${escapeHtml(soc.url)}" target="_blank" rel="noopener noreferrer" class="member-social-link-btn" title="Ouvrir ${escapeHtml(soc.name)} (${escapeHtml(soc.url)})">
+            <span class="social-btn-icon">${soc.icon}</span>
+            <div class="social-btn-text">
+              <strong>${escapeHtml(soc.name)}</strong>
+              <span>${escapeHtml(soc.handle)}</span>
+            </div>
+            <span class="social-btn-arrow">↗</span>
+          </a>
+        `).join('');
+      }
     }
 
-    // Activer le mode pleine page (identique à Mon Compte / Mon Abonnement)
+    // Activer le mode pleine page
     if (dashLayout) dashLayout.classList.add('account-mode');
 
     // Masquer les autres onglets et afficher la page du profil
     switchToTab('tab-profil-membre');
-    showToast(`👤 Consultation du profil complet de ${member.name}`);
+  }
+
+  // Boutons d'accès direct à son propre profil public et édition
+  const menuItemMyProfile = document.getElementById('menuItemMyProfile');
+  const btnViewMyProfileFromDir = document.getElementById('btnViewMyProfileFromDir');
+  const btnViewMyProfileFromSettings = document.getElementById('btnViewMyProfileFromSettings');
+
+  if (menuItemMyProfile) {
+    menuItemMyProfile.addEventListener('click', () => {
+      closeAllDashDropdowns();
+      openMemberProfilePage('me');
+    });
+  }
+  if (btnViewMyProfileFromDir) {
+    btnViewMyProfileFromDir.addEventListener('click', () => openMemberProfilePage('me'));
+  }
+  if (btnViewMyProfileFromSettings) {
+    btnViewMyProfileFromSettings.addEventListener('click', () => openMemberProfilePage('me'));
+  }
+  if (btnMemberPageEditOwn) {
+    btnMemberPageEditOwn.addEventListener('click', () => {
+      enterAccountMode('tab-parametres');
+    });
   }
 
   // Redirection de l'ancienne fonction modale vers la page complète
@@ -5665,23 +6060,12 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     btnBackFromMemberProfile.addEventListener('click', () => {
       if (dashLayout) dashLayout.classList.remove('account-mode');
       switchToTab('tab-reseau');
-      showToast("👥 Retour à l'annuaire des membres.");
     });
   }
 
   // Action Envoyer un message depuis la page profil
   if (btnMemberPageSendDm) {
     btnMemberPageSendDm.addEventListener('click', () => {
-      if (!activeProfileMember) return;
-      if (dashLayout) dashLayout.classList.remove('account-mode');
-      switchToTab('tab-salons');
-      openDirectMessageWithMember(activeProfileMember.name, activeProfileMember.role, activeProfileMember.avatar);
-    });
-  }
-
-  // Action Proposer une collaboration depuis la page profil
-  if (btnMemberPageQuickConnect) {
-    btnMemberPageQuickConnect.addEventListener('click', () => {
       if (!activeProfileMember) return;
       if (dashLayout) dashLayout.classList.remove('account-mode');
       switchToTab('tab-salons');
@@ -5742,21 +6126,93 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     });
   }
 
-  // 10. Gestion des Paramètres du Compte (Photo, Nom, Téléphone, Mot de passe)
+  // 10. Gestion des Paramètres du Compte (Photo, Bannière, Profil public, Liens sociaux, Mot de passe)
   const accountSettingsForm = document.getElementById('accountSettingsForm');
   const settingsFullName = document.getElementById('settingsFullName');
   const settingsPhone = document.getElementById('settingsPhone');
   const settingsRole = document.getElementById('settingsRole');
+  const settingsLocation = document.getElementById('settingsLocation');
+  const settingsBio = document.getElementById('settingsBio');
+  const settingsSkills = document.getElementById('settingsSkills');
+  const settingsLinkedin = document.getElementById('settingsLinkedin');
+  const settingsWebsite = document.getElementById('settingsWebsite');
+  const settingsCreative = document.getElementById('settingsCreative');
+  const settingsOtherSocial = document.getElementById('settingsOtherSocial');
   const settingsAvatarPreview = document.getElementById('settingsAvatarPreview');
+  const settingsAvatarHidden = document.getElementById('settingsAvatarHidden');
   const settingsAvatarInput = document.getElementById('settingsAvatarInput');
-  const btnUploadAvatar = document.getElementById('btnUploadAvatar');
   const btnResetAvatar = document.getElementById('btnResetAvatar');
   const quickAvatarItems = document.querySelectorAll('.quick-avatar-item');
+  const settingsBannerPreview = document.getElementById('settingsBannerPreview');
+  const settingsBannerHidden = document.getElementById('settingsBannerHidden');
+  const settingsBannerInput = document.getElementById('settingsBannerInput');
+  const btnResetBanner = document.getElementById('btnResetBanner');
+  const quickBannerItems = document.querySelectorAll('.quick-banner-item');
   const btnCancelAccountSettings = document.getElementById('btnCancelAccountSettings');
 
-  if (settingsFullName) settingsFullName.value = memberName;
-  if (settingsPhone) settingsPhone.value = memberPhone;
-  if (settingsAvatarPreview) settingsAvatarPreview.src = memberAvatar;
+  const initProf = getStoredProfileData();
+  let memberBanner = initProf.banner || DEFAULT_PROFILE_BANNER;
+
+  if (settingsFullName) settingsFullName.value = initProf.name;
+  if (settingsPhone) settingsPhone.value = initProf.phone;
+  if (settingsRole) settingsRole.value = initProf.role;
+  if (settingsLocation) settingsLocation.value = initProf.location;
+  if (settingsBio) settingsBio.value = initProf.bio;
+  if (settingsSkills) settingsSkills.value = initProf.skills;
+  if (settingsLinkedin) settingsLinkedin.value = initProf.linkedin;
+  if (settingsWebsite) settingsWebsite.value = initProf.website;
+  if (settingsCreative) settingsCreative.value = initProf.creative;
+  if (settingsOtherSocial) settingsOtherSocial.value = initProf.otherSocial;
+  if (settingsAvatarPreview) settingsAvatarPreview.src = initProf.avatar;
+  if (settingsAvatarHidden) settingsAvatarHidden.value = initProf.avatar;
+  if (settingsBannerPreview) applyBannerBackground(settingsBannerPreview, memberBanner);
+  if (settingsBannerHidden) settingsBannerHidden.value = memberBanner;
+
+  quickBannerItems.forEach(item => {
+    const val = item.getAttribute('data-banner');
+    item.classList.toggle('active', val === memberBanner);
+    item.addEventListener('click', () => {
+      quickBannerItems.forEach(b => b.classList.remove('active'));
+      item.classList.add('active');
+      memberBanner = val;
+      applyBannerBackground(settingsBannerPreview, memberBanner);
+      if (settingsBannerHidden) settingsBannerHidden.value = memberBanner;
+      localStorage.setItem('ov_member_banner', memberBanner);
+    });
+  });
+
+  if (settingsBannerInput) {
+    settingsBannerInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 3 * 1024 * 1024) {
+        settingsBannerInput.value = '';
+        showToast("La bannière ne doit pas dépasser 3 Mo.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const newBannerSrc = event.target.result;
+        memberBanner = newBannerSrc;
+        applyBannerBackground(settingsBannerPreview, memberBanner);
+        if (settingsBannerHidden) settingsBannerHidden.value = memberBanner;
+        localStorage.setItem('ov_member_banner', memberBanner);
+        quickBannerItems.forEach(b => b.classList.remove('active'));
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (btnResetBanner) {
+    btnResetBanner.addEventListener('click', () => {
+      memberBanner = DEFAULT_PROFILE_BANNER;
+      applyBannerBackground(settingsBannerPreview, memberBanner);
+      if (settingsBannerHidden) settingsBannerHidden.value = memberBanner;
+      if (settingsBannerInput) settingsBannerInput.value = '';
+      localStorage.setItem('ov_member_banner', memberBanner);
+      quickBannerItems.forEach(b => b.classList.toggle('active', b.getAttribute('data-banner') === DEFAULT_PROFILE_BANNER));
+    });
+  }
 
   // Sélection rapide parmi les avatars existants
   quickAvatarItems.forEach(item => {
@@ -5766,6 +6222,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
       quickAvatarItems.forEach(i => i.classList.remove('active'));
       item.classList.add('active');
       if (settingsAvatarPreview) settingsAvatarPreview.src = src;
+      if (settingsAvatarHidden) settingsAvatarHidden.value = src;
       if (dashAvatarEl) dashAvatarEl.src = src;
       const partSelfAv = document.getElementById('participantSelfAvatar');
       if (partSelfAv) partSelfAv.src = src;
@@ -5773,7 +6230,6 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
       if (uCamAv) uCamAv.src = src;
       memberAvatar = src;
       localStorage.setItem('ov_member_avatar', src);
-      showToast("✅ Modèle de photo appliqué avec succès.");
     });
   });
 
@@ -5790,6 +6246,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
         reader.onload = (event) => {
           const newImgSrc = event.target.result;
           if (settingsAvatarPreview) settingsAvatarPreview.src = newImgSrc;
+          if (settingsAvatarHidden) settingsAvatarHidden.value = newImgSrc;
           if (dashAvatarEl) dashAvatarEl.src = newImgSrc;
           const partSelfAv = document.getElementById('participantSelfAvatar');
           if (partSelfAv) partSelfAv.src = newImgSrc;
@@ -5798,7 +6255,6 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
           memberAvatar = newImgSrc;
           localStorage.setItem('ov_member_avatar', newImgSrc);
           quickAvatarItems.forEach(i => i.classList.remove('active'));
-          showToast("✅ Nouvelle photo de profil appliquée avec succès !");
         };
         reader.readAsDataURL(file);
       }
@@ -5810,6 +6266,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     btnResetAvatar.addEventListener('click', () => {
       const defaultAvatar = './img/avatar-maxime.jpg';
       if (settingsAvatarPreview) settingsAvatarPreview.src = defaultAvatar;
+      if (settingsAvatarHidden) settingsAvatarHidden.value = defaultAvatar;
       if (dashAvatarEl) dashAvatarEl.src = defaultAvatar;
       const partSelfAv = document.getElementById('participantSelfAvatar');
       if (partSelfAv) partSelfAv.src = defaultAvatar;
@@ -5818,7 +6275,6 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
       memberAvatar = defaultAvatar;
       localStorage.setItem('ov_member_avatar', defaultAvatar);
       quickAvatarItems.forEach(i => i.classList.toggle('active', i.getAttribute('data-src') === defaultAvatar));
-      showToast("Photo de profil réinitialisée.");
     });
   }
 
@@ -5829,7 +6285,15 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
       const newName = settingsFullName ? settingsFullName.value.trim() : '';
       const newPhone = settingsPhone ? settingsPhone.value.trim() : '';
       const newRole = settingsRole ? settingsRole.value.trim() : '';
-      const newAvatar = settingsAvatarPreview ? settingsAvatarPreview.src : memberAvatar;
+      const newLocation = settingsLocation ? settingsLocation.value.trim() : '';
+      const newBio = settingsBio ? settingsBio.value.trim() : '';
+      const newSkills = settingsSkills ? settingsSkills.value.trim() : '';
+      const newLinkedin = settingsLinkedin ? normalizeProfileLink(settingsLinkedin.value) : '';
+      const newWebsite = settingsWebsite ? normalizeProfileLink(settingsWebsite.value) : '';
+      const newCreative = settingsCreative ? normalizeProfileLink(settingsCreative.value) : '';
+      const newOtherSocial = settingsOtherSocial ? normalizeProfileLink(settingsOtherSocial.value) : '';
+      const newAvatar = (settingsAvatarHidden && settingsAvatarHidden.value) || (settingsAvatarPreview ? settingsAvatarPreview.src : memberAvatar);
+      const newBanner = memberBanner || (settingsBannerHidden ? settingsBannerHidden.value : DEFAULT_PROFILE_BANNER);
       const oldPwd = document.getElementById('settingsOldPassword')?.value || '';
       const newPwd = document.getElementById('settingsNewPassword')?.value || '';
       const confirmPwd = document.getElementById('settingsConfirmPassword')?.value || '';
@@ -5851,31 +6315,51 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
       }
 
       const applyLocalDomUpdates = () => {
-        // Sauvegarde dans le localStorage
         localStorage.setItem('ov_member_name', newName);
         localStorage.setItem('ov_member_phone', newPhone);
         localStorage.setItem('ov_member_role', newRole);
         localStorage.setItem('ov_member_avatar', newAvatar);
+        localStorage.setItem('ov_member_banner', newBanner);
+        localStorage.setItem('ov_member_location', newLocation);
+        localStorage.setItem('ov_member_bio', newBio);
+        localStorage.setItem('ov_member_skills', newSkills);
+        localStorage.setItem('ov_member_linkedin', newLinkedin);
+        localStorage.setItem('ov_member_website', newWebsite);
+        localStorage.setItem('ov_member_creative', newCreative);
+        localStorage.setItem('ov_member_other_social', newOtherSocial);
+
+        if (window.OV_CURRENT_USER_PROFILE) {
+          Object.assign(window.OV_CURRENT_USER_PROFILE, {
+            full_name: newName,
+            job_title: newRole,
+            phone: newPhone,
+            avatar: newAvatar,
+            banner: newBanner,
+            location: newLocation,
+            bio: newBio,
+            skills: newSkills,
+            linkedin_url: newLinkedin,
+            website_url: newWebsite,
+            creative_url: newCreative,
+            other_social_url: newOtherSocial
+          });
+        }
 
         memberName = newName;
         memberPhone = newPhone;
         memberAvatar = newAvatar;
+        memberBanner = newBanner;
 
         if (userNameEl) userNameEl.textContent = newName;
         if (dropdownUserTitle) dropdownUserTitle.textContent = newName;
         if (dashAvatarEl) dashAvatarEl.src = newAvatar;
+        const dropdownAvatar = document.querySelector('#dashUserDropdownMenu .user-dropdown-header img');
+        if (dropdownAvatar) dropdownAvatar.src = newAvatar;
+        if (salonComposerAvatar) salonComposerAvatar.src = newAvatar;
 
         const roleBadges = document.querySelectorAll('.dash-user-role-badge, .dash-user-role');
         roleBadges.forEach(rb => { if (newRole) rb.textContent = newRole; });
 
-        const partSelfAv = document.getElementById('participantSelfAvatar');
-        if (partSelfAv) partSelfAv.src = newAvatar;
-        const uCamAv = document.getElementById('userCamAvatarImg');
-        if (uCamAv) uCamAv.src = newAvatar;
-        const uCamLbl = document.getElementById('userCamLabel');
-        if (uCamLbl) uCamLbl.textContent = `${newName} (Vous)`;
-
-        // Réinitialisation des champs mot de passe
         const oldPwdInput = document.getElementById('settingsOldPassword');
         const newPwdInput = document.getElementById('settingsNewPassword');
         const confirmPwdInput = document.getElementById('settingsConfirmPassword');
@@ -5884,12 +6368,21 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
         if (confirmPwdInput) confirmPwdInput.value = '';
       };
 
-      if (isPhpEnvironment()) {
+      if (isPhpEnvironment() && document.querySelector('meta[name="csrf-token"]')) {
         const formData = new FormData(accountSettingsForm);
         formData.set('action', 'update_profile');
         formData.set('settingsFullName', newName);
         formData.set('settingsRole', newRole);
         formData.set('settingsPhone', newPhone);
+        formData.set('settingsAvatar', newAvatar);
+        formData.set('settingsBanner', newBanner);
+        formData.set('settingsLocation', newLocation);
+        formData.set('settingsBio', newBio);
+        formData.set('settingsSkills', newSkills);
+        formData.set('settingsLinkedin', newLinkedin);
+        formData.set('settingsWebsite', newWebsite);
+        formData.set('settingsCreative', newCreative);
+        formData.set('settingsOtherSocial', newOtherSocial);
         if (newPwd) {
           formData.set('settingsOldPassword', oldPwd);
           formData.set('settingsNewPassword', newPwd);
@@ -5907,18 +6400,18 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
         .then(data => {
           if (data && data.success) {
             applyLocalDomUpdates();
-            showToast(data.message || "Modifications enregistrées avec succès !");
+            showToast(data.message || "Profil enregistré avec succès !");
           } else {
             showToast(data && data.error ? data.error : "Erreur lors de l'enregistrement des modifications.");
           }
         })
         .catch(() => {
           applyLocalDomUpdates();
-          showToast("Modifications enregistrées avec succès !");
+          showToast("Profil enregistré avec succès !");
         });
       } else {
         applyLocalDomUpdates();
-        showToast("Modifications enregistrées avec succès !");
+        showToast("Profil enregistré avec succès !");
       }
     });
   }
@@ -5929,7 +6422,7 @@ Résultat,Taux Journalier Moyen (TJM) Conseillé,416.67,Prix minimal à facturer
     });
   }
 
-  // 11. Modèle de Facture Officielle & Historique Dynamique
+  // 11. Modèle de Facture Officielle et Historique Dynamique
   function renderDashboardInvoices() {
     const listEl = document.getElementById('dashboardInvoicesList');
     const paymentValEl = document.getElementById('dashBillingPaymentMethod');
@@ -6292,6 +6785,15 @@ function escapeHtml(str) {
 /* ==========================================================================
    8. NOTIFICATION TOAST (Positionné en HAUT avec icônes SVG vectorielles pures)
    ========================================================================== */
+function hideToast() {
+  const toast = document.getElementById('communityToast');
+  if (toast) toast.classList.remove('show');
+  if (window.toastTimeout) {
+    clearTimeout(window.toastTimeout);
+    window.toastTimeout = null;
+  }
+}
+
 function showToast(message) {
   let toast = document.getElementById('communityToast');
   if (!toast) {
@@ -6339,7 +6841,7 @@ function showToast(message) {
 }
 
 /* ==========================================================================
-   9. DÉFILEMENT FLUIDE & SUIVI DE L'ANCRE ACTIVE
+   9. DÉFILEMENT FLUIDE et SUIVI DE L'ANCRE ACTIVE
    ========================================================================== */
 function initSmoothScroll() {
   const links = document.querySelectorAll('a[href^="#"]');
@@ -6382,7 +6884,7 @@ function initSmoothScroll() {
 }
 
 /* ==========================================================================
-   10. CARROUSEL DYNAMIQUE DES TÉMOIGNAGES (AUTO-ANIMATION & CONTRÔLES)
+   10. CARROUSEL DYNAMIQUE DES TÉMOIGNAGES (AUTO-ANIMATION et CONTRÔLES)
    ========================================================================== */
 function initTestimonialsCarousel() {
   const carousel = document.getElementById('testimonialsCarousel');
@@ -6539,7 +7041,7 @@ function initTestimonialsCarousel() {
 }
 
 /* ==========================================================================
-   11. MODULE DE CRÉATION DE LIVE & MASTERMIND (CREER-LIVE.HTML)
+   11. MODULE DE CRÉATION DE LIVE et MASTERMIND (CREER-LIVE.HTML)
    ========================================================================== */
 function initCreateLivePage() {
   // Modale de confirmation pour quitter la création
@@ -6642,7 +7144,7 @@ function initCreateLivePage() {
     const titleVal = (liveTitleInput && liveTitleInput.value.trim()) || 'Comment j\'ai signé 3 clients à 2 500€ en 30 jours sans prospection froide';
     const descVal = (liveDescTextarea && liveDescTextarea.value.trim()) || 'Partage d\'un cas réel sans langue de bois : mon offre d\'appel, la trame de cadrage utilisée et les erreurs évitées. Séance ouverte de questions-réponses avec les membres.';
     const authorVal = (liveAuthorInput && liveAuthorInput.value.trim()) || 'Katahana Désiré';
-    const roleVal = (liveRoleInput && liveRoleInput.value.trim()) || 'Stratège Digital & Membre One Vision';
+    const roleVal = (liveRoleInput && liveRoleInput.value.trim()) || 'Stratège Digital et Membre One Vision';
     const avatarVal = getSelectedRadioValue('liveAvatar') || './img/avatar-maxime.jpg';
     const dateVal = liveDateInput ? liveDateInput.value : '';
     const timeVal = liveTimeSelect ? liveTimeSelect.value : '19h00';
@@ -6678,7 +7180,7 @@ function initCreateLivePage() {
   if (btnExample) {
     btnExample.addEventListener('click', () => {
       if (liveTitleInput) liveTitleInput.value = "Comment j'ai signé 3 clients à 2 500€ en 30 jours sans prospection froide";
-      if (liveCategorySelect) liveCategorySelect.value = "Acquisition & Vente";
+      if (liveCategorySelect) liveCategorySelect.value = "Acquisition et Vente";
       if (liveDescTextarea) liveDescTextarea.value = "Dans ce retour d'expérience sans filtre, je vous partage ma transition d'offres vendues à l'heure vers un accompagnement packagé à forte valeur. Analyse complète de ma première page de capture, de ma trame d'appel et séance ouverte de Q&A.";
       if (liveTimeSelect) liveTimeSelect.value = "19h00";
       if (liveDurationSelect) liveDurationSelect.value = "1h00";
@@ -6750,7 +7252,7 @@ function initCreateLivePage() {
             <span class="recap-value">« ${escapeHtml(sessionObj.title)} »</span>
           </div>
           <div class="recap-row">
-            <span class="recap-label">Date & Heure :</span>
+            <span class="recap-label">Date et Heure :</span>
             <span class="recap-value">${escapeHtml(sessionObj.date)} (${escapeHtml(sessionObj.duration)})</span>
           </div>
           <div class="recap-row">
@@ -6841,6 +7343,1200 @@ function initCreateLivePage() {
 
   // Rendu initial de l'aperçu
   updatePreview();
+}
+
+/* ==========================================================================
+   ONGLET FORMATION — VIDÉOS YOUTUBE GRATUITES PARTAGÉES PAR LA COMMUNAUTÉ
+   ========================================================================== */
+function initFormationsTab() {
+  const grid = document.getElementById('formationsGrid');
+  const modal = document.getElementById('addFormationModal');
+  const form = document.getElementById('addFormationForm');
+  if (!grid || !modal || !form) return;
+
+  const btnOpen = document.getElementById('btnOpenAddFormationModal');
+  const btnClose = document.getElementById('closeAddFormationModalBtn');
+  const btnCancel = document.getElementById('cancelAddFormationBtn');
+  const backdrop = document.getElementById('backdropAddFormation');
+  const titleInput = document.getElementById('formationTitleInput');
+  const urlInput = document.getElementById('formationUrlInput');
+  const urlHint = document.getElementById('formationUrlHint');
+  const previewBox = document.getElementById('formationPreviewBox');
+  const previewImg = document.getElementById('formationPreviewImg');
+  const categorySelect = document.getElementById('formationCategorySelect');
+  const submitBtn = document.getElementById('submitAddFormationBtn');
+  const navCountEl = document.getElementById('formationNavCount');
+  const categoryPills = document.getElementById('formationsCategoryPills');
+  const searchInput = document.getElementById('formationsSearchInput');
+
+  const STORAGE_KEY = 'ov_formations_videos';
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const usePhpApi = Boolean(csrfMeta && isPhpEnvironment());
+
+  let formationsList = [];
+  let activeCategory = 'all';
+  let searchQuery = '';
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function extractYouTubeId(rawUrl) {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return null;
+
+    let normalized = trimmed;
+    if (!/^https?:\/\//i.test(normalized)) {
+      normalized = 'https://' + normalized;
+    }
+
+    try {
+      const parsed = new URL(normalized);
+      const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+      let videoId = null;
+
+      if (host === 'youtu.be') {
+        videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0] || null;
+      } else if (['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+        if (parsed.searchParams.get('v')) {
+          videoId = parsed.searchParams.get('v');
+        } else {
+          const match = parsed.pathname.match(/^\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+          if (match) videoId = match[1];
+        }
+      }
+
+      if (videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+        return videoId;
+      }
+    } catch (err) {
+      return null;
+    }
+
+    return null;
+  }
+
+  function getThumbnailUrl(videoId) {
+    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+  }
+
+  function getCanonicalYoutubeUrl(videoId) {
+    return `https://www.youtube.com/watch?v=${videoId}`;
+  }
+
+  function formatLocalDate(isoDate) {
+    try {
+      const date = new Date(isoDate);
+      if (isNaN(date.getTime())) return "Aujourd'hui";
+      const diffMs = Date.now() - date.getTime();
+      if (diffMs < 60000) return "À l'instant";
+      if (diffMs < 3600000) return `Il y a ${Math.floor(diffMs / 60000)} min`;
+      if (diffMs < 86400000) return "Aujourd'hui";
+      return date.toLocaleDateString('fr-FR');
+    } catch (err) {
+      return "Aujourd'hui";
+    }
+  }
+
+  function updateNavCount() {
+    if (navCountEl) {
+      navCountEl.textContent = String(formationsList.length);
+    }
+  }
+
+  function loadLocalFormations() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        return parsed.filter(item => item && item.youtube_id && item.title);
+      }
+    } catch (err) {}
+    return [];
+  }
+
+  function saveLocalFormations(items) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (err) {}
+  }
+
+  function renderFormations() {
+    updateNavCount();
+
+    const filtered = formationsList.filter(item => {
+      const matchesCat = activeCategory === 'all' || item.category === activeCategory;
+      if (!matchesCat) return false;
+      if (!searchQuery) return true;
+      const hay = `${item.title || ''} ${item.category || ''} ${item.author_name || ''}`.toLowerCase();
+      return hay.includes(searchQuery);
+    });
+
+    if (filtered.length === 0) {
+      const isFilteredEmpty = formationsList.length > 0;
+      grid.innerHTML = `
+        <div class="formation-empty-state">
+          <div class="formation-empty-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+          </div>
+          <h3>${isFilteredEmpty ? 'Aucune vidéo ne correspond à votre filtre' : 'Aucune ressource vidéo partagée pour le moment'}</h3>
+          <p>${isFilteredEmpty
+            ? 'Essayez une autre thématique ou effacez votre recherche pour voir toutes les vidéos gratuites.'
+            : 'Partagez une vidéo YouTube gratuite utile au groupe (marketing, vente, business, productivité…). Ajoutez simplement un titre et un lien YouTube : la miniature apparaît automatiquement.'
+          }</p>
+          ${isFilteredEmpty
+            ? '<button type="button" class="btn btn-secondary btn-sm" id="btnResetFormationFilters">Afficher toutes les vidéos</button>'
+            : '<button type="button" class="btn btn-primary btn-sm" id="btnEmptyAddFormation">+ Ajouter une ressource vidéo</button>'
+          }
+        </div>
+      `;
+
+      const emptyAddBtn = document.getElementById('btnEmptyAddFormation');
+      if (emptyAddBtn) emptyAddBtn.addEventListener('click', openModal);
+
+      const resetBtn = document.getElementById('btnResetFormationFilters');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          activeCategory = 'all';
+          searchQuery = '';
+          if (searchInput) searchInput.value = '';
+          if (categoryPills) {
+            categoryPills.querySelectorAll('.formation-filter-pill').forEach(p => {
+              p.classList.toggle('active', p.getAttribute('data-formation-cat') === 'all');
+            });
+          }
+          renderFormations();
+        });
+      }
+      return;
+    }
+
+    grid.innerHTML = filtered.map(item => {
+      const videoId = escapeHtml(item.youtube_id);
+      const watchUrl = escapeHtml(getCanonicalYoutubeUrl(item.youtube_id));
+      const thumbUrl = escapeHtml(getThumbnailUrl(item.youtube_id));
+      const title = escapeHtml(item.title);
+      const category = escapeHtml(item.category || 'Marketing');
+      const author = escapeHtml(item.author_name || 'Membre One Vision');
+      const dateText = escapeHtml(item.date_display || formatLocalDate(item.created_at));
+      const canDelete = item.can_delete !== false;
+
+      return `
+        <article class="formation-card" data-formation-id="${escapeHtml(item.id)}">
+          <a href="${watchUrl}" target="_blank" rel="noopener noreferrer" class="formation-thumb-link" title="Regarder « ${title} » sur YouTube">
+            <img src="${thumbUrl}" alt="${title}" class="formation-thumb-img" loading="lazy" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${videoId}/mqdefault.jpg';">
+            <div class="formation-play-overlay">
+              <div class="formation-play-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="8 5 19 12 8 19 8 5"></polygon>
+                </svg>
+              </div>
+            </div>
+            <span class="formation-badge-free">Gratuit</span>
+            <span class="formation-badge-yt">YouTube ↗</span>
+          </a>
+          <div class="formation-card-body">
+            <div class="formation-card-top-meta">
+              <span class="formation-category-tag">${category}</span>
+              ${canDelete ? `
+                <button type="button" class="formation-delete-btn" data-delete-formation-id="${escapeHtml(item.id)}" title="Retirer cette vidéo">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                  </svg>
+                </button>
+              ` : ''}
+            </div>
+            <h3 class="formation-card-title">
+              <a href="${watchUrl}" target="_blank" rel="noopener noreferrer">${title}</a>
+            </h3>
+            <div class="formation-card-author">
+              <span>Partagé par <strong>${author}</strong> • ${dateText}</span>
+            </div>
+            <div class="formation-card-footer">
+              <a href="${watchUrl}" target="_blank" rel="noopener noreferrer" class="formation-watch-link">
+                <span>Regarder sur YouTube</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function resetPreview() {
+    if (previewBox) previewBox.style.display = 'none';
+    if (previewImg) previewImg.src = '';
+    if (urlHint) {
+      urlHint.textContent = 'Collez un lien YouTube gratuit : la miniature apparaîtra automatiquement ci-dessous.';
+      urlHint.classList.remove('is-error');
+    }
+  }
+
+  function updateThumbnailPreview() {
+    const val = urlInput ? urlInput.value.trim() : '';
+    if (!val) {
+      resetPreview();
+      return;
+    }
+
+    const videoId = extractYouTubeId(val);
+    if (videoId) {
+      if (previewImg) {
+        previewImg.onerror = () => {
+          previewImg.onerror = null;
+          previewImg.src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+        };
+        previewImg.src = getThumbnailUrl(videoId);
+      }
+      if (previewBox) previewBox.style.display = 'block';
+      if (urlHint) {
+        urlHint.textContent = 'Lien YouTube valide détecté.';
+        urlHint.classList.remove('is-error');
+      }
+    } else {
+      if (previewBox) previewBox.style.display = 'none';
+      if (urlHint) {
+        urlHint.textContent = 'Lien non reconnu : collez une URL YouTube (ex. https://www.youtube.com/watch?v=... ou https://youtu.be/...).';
+        urlHint.classList.add('is-error');
+      }
+    }
+  }
+
+  function openModal() {
+    form.reset();
+    resetPreview();
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    if (titleInput) setTimeout(() => titleInput.focus(), 60);
+  }
+
+  function closeModal() {
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  if (btnOpen) btnOpen.addEventListener('click', openModal);
+  if (btnClose) btnClose.addEventListener('click', closeModal);
+  if (btnCancel) btnCancel.addEventListener('click', closeModal);
+  if (backdrop) backdrop.addEventListener('click', closeModal);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.style.display === 'flex') {
+      closeModal();
+    }
+  });
+
+  if (urlInput) {
+    urlInput.addEventListener('input', updateThumbnailPreview);
+    urlInput.addEventListener('paste', () => setTimeout(updateThumbnailPreview, 10));
+  }
+
+  if (categoryPills) {
+    categoryPills.addEventListener('click', (e) => {
+      const pill = e.target.closest('.formation-filter-pill');
+      if (!pill) return;
+      activeCategory = pill.getAttribute('data-formation-cat') || 'all';
+      categoryPills.querySelectorAll('.formation-filter-pill').forEach(p => {
+        p.classList.toggle('active', p === pill);
+      });
+      renderFormations();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value.trim().toLowerCase();
+      renderFormations();
+    });
+  }
+
+  // Suppression d'une formation
+  grid.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-delete-formation-id]');
+    if (!delBtn) return;
+    e.preventDefault();
+    const idToDelete = delBtn.getAttribute('data-delete-formation-id');
+    if (!idToDelete) return;
+
+    if (usePhpApi) {
+      fetch('api/formations.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfMeta.getAttribute('content') || ''
+        },
+        body: JSON.stringify({ action: 'delete', id: Number(idToDelete) })
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.success) {
+            formationsList = formationsList.filter(f => String(f.id) !== String(idToDelete));
+            renderFormations();
+            showToast('Ressource vidéo retirée de la liste.');
+          } else {
+            showToast((data && data.error) || 'Impossible de supprimer cette ressource vidéo.');
+          }
+        })
+        .catch(() => showToast('Erreur réseau lors de la suppression.'));
+    } else {
+      formationsList = formationsList.filter(f => String(f.id) !== String(idToDelete));
+      saveLocalFormations(formationsList);
+      renderFormations();
+      showToast('Ressource vidéo retirée de la liste.');
+    }
+  });
+
+  // Soumission du formulaire d'ajout
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = titleInput ? titleInput.value.trim() : '';
+    const rawUrl = urlInput ? urlInput.value.trim() : '';
+    const category = categorySelect ? categorySelect.value : 'Marketing';
+    const videoId = extractYouTubeId(rawUrl);
+
+    if (title.length < 3) {
+      showToast('Veuillez saisir un titre clair (au moins 3 caractères).');
+      if (titleInput) titleInput.focus();
+      return;
+    }
+
+    if (!videoId) {
+      updateThumbnailPreview();
+      showToast('Veuillez coller un lien YouTube valide.');
+      if (urlInput) urlInput.focus();
+      return;
+    }
+
+    if (usePhpApi) {
+      const origHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Publication...';
+      }
+
+      fetch('api/formations.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfMeta.getAttribute('content') || ''
+        },
+        body: JSON.stringify({
+          title,
+          youtube_url: getCanonicalYoutubeUrl(videoId),
+          category
+        })
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origHtml;
+          }
+          if (!data || !data.success || !data.formation) {
+            showToast((data && data.error) || "Impossible d'enregistrer cette ressource vidéo.");
+            return;
+          }
+          formationsList.unshift(data.formation);
+          activeCategory = 'all';
+          searchQuery = '';
+          if (searchInput) searchInput.value = '';
+          if (categoryPills) {
+            categoryPills.querySelectorAll('.formation-filter-pill').forEach(p => {
+              p.classList.toggle('active', p.getAttribute('data-formation-cat') === 'all');
+            });
+          }
+          renderFormations();
+          closeModal();
+          showToast('Ressource vidéo ajoutée ! La vidéo est maintenant visible par le groupe.');
+        })
+        .catch(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origHtml;
+          }
+          showToast('Erreur réseau lors de la publication.');
+        });
+      return;
+    }
+
+    // Mode HTML statique (localStorage)
+    const userNameEl = document.getElementById('dashUserName');
+    const authorName = (userNameEl && userNameEl.textContent.trim()) || localStorage.getItem('ov_member_name') || 'Membre One Vision';
+    const newFormation = {
+      id: 'form-' + Date.now(),
+      title,
+      youtube_url: getCanonicalYoutubeUrl(videoId),
+      youtube_id: videoId,
+      thumbnail_url: getThumbnailUrl(videoId),
+      category,
+      author_name: authorName,
+      created_at: new Date().toISOString(),
+      date_display: "À l'instant",
+      can_delete: true
+    };
+
+    formationsList.unshift(newFormation);
+    saveLocalFormations(formationsList);
+
+    activeCategory = 'all';
+    searchQuery = '';
+    if (searchInput) searchInput.value = '';
+    if (categoryPills) {
+      categoryPills.querySelectorAll('.formation-filter-pill').forEach(p => {
+        p.classList.toggle('active', p.getAttribute('data-formation-cat') === 'all');
+      });
+    }
+
+    renderFormations();
+    closeModal();
+    showToast('Ressource vidéo ajoutée ! La vidéo est maintenant visible dans votre espace.');
+  });
+
+  // Chargement initial
+  if (usePhpApi) {
+    fetch('api/formations.php')
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.success && Array.isArray(data.formations)) {
+          formationsList = data.formations;
+        }
+        renderFormations();
+      })
+      .catch(() => {
+        formationsList = [];
+        renderFormations();
+      });
+  } else {
+    formationsList = loadLocalFormations();
+    renderFormations();
+  }
+}
+
+/* ==========================================================================
+   ONGLET MODÈLES et OUTILS — AJOUT DE PDF / MODÈLES + IMAGE REPRÉSENTATIVE
+   ========================================================================== */
+function initResourcesUploadTab() {
+  const grid = document.getElementById('resourcesGrid');
+  const modal = document.getElementById('addResourceModal');
+  const form = document.getElementById('addResourceForm');
+  if (!grid || !modal || !form) return;
+
+  // Limites de taille strictes (configurables)
+  const MAX_RESOURCE_FILE_BYTES = 5 * 1024 * 1024;  // 5 Mo max pour PDF / modèle
+  const MAX_RESOURCE_IMAGE_BYTES = 2 * 1024 * 1024; // 2 Mo max pour l'image représentative
+  const ALLOWED_FILE_EXTS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'zip', 'txt'];
+  const ALLOWED_IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+  const btnOpen = document.getElementById('btnOpenAddResourceModal');
+  const btnClose = document.getElementById('closeAddResourceModalBtn');
+  const btnCancel = document.getElementById('cancelAddResourceBtn');
+  const backdrop = document.getElementById('backdropAddResource');
+  const modalTitleEl = document.getElementById('addResourceModalTitle');
+  const editIdInput = document.getElementById('resourceEditIdInput');
+  const titleInput = document.getElementById('resourceTitleInput');
+  const descInput = document.getElementById('resourceDescInput');
+  const imageInput = document.getElementById('resourceImageInput');
+  const imageHint = document.getElementById('resourceImageHint');
+  const imagePreviewWrap = document.getElementById('resourceImagePreviewWrap');
+  const imagePreview = document.getElementById('resourceImagePreview');
+  const fileInput = document.getElementById('resourceFileInput');
+  const fileHint = document.getElementById('resourceFileHint');
+  const visPublicRadio = document.getElementById('resourceVisPublic');
+  const visPrivateRadio = document.getElementById('resourceVisPrivate');
+  const submitBtn = document.getElementById('submitAddResourceBtn');
+  const navCountEl = document.getElementById('resourcesNavCount');
+
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const usePhpApi = Boolean(csrfMeta && isPhpEnvironment());
+  const BUILTIN_COUNT = grid.querySelectorAll('.builtin-resource-card').length;
+
+  let customResources = [];
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatBytes(bytes) {
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+    if (bytes >= 1024) return Math.round(bytes / 1024) + ' Ko';
+    return bytes + ' o';
+  }
+
+  function getFileExt(filename) {
+    const parts = String(filename || '').split('.');
+    return parts.length > 1 ? parts.pop().toLowerCase() : '';
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Lecture fichier impossible'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // IndexedDB pour stocker des PDF jusqu'à 5 Mo + images en mode HTML statique
+  function openResourceDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB indisponible'));
+        return;
+      }
+      const req = window.indexedDB.open('ov_community_resources_db', 1);
+      req.onupgradeneeded = (ev) => {
+        const db = ev.target.result;
+        if (!db.objectStoreNames.contains('resources')) {
+          db.createObjectStore('resources', { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbGetAllResources() {
+    try {
+      const db = await openResourceDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('resources', 'readonly');
+        const store = tx.objectStore('resources');
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const items = Array.isArray(req.result) ? req.result : [];
+          items.sort((a, b) => (b.created_ts || 0) - (a.created_ts || 0));
+          resolve(items);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    } catch (err) {
+      return [];
+    }
+  }
+
+  async function idbSaveResource(item) {
+    const db = await openResourceDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('resources', 'readwrite');
+      tx.objectStore('resources').put(item);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbDeleteResource(id) {
+    const db = await openResourceDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('resources', 'readwrite');
+      tx.objectStore('resources').delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function updateNavCount() {
+    if (navCountEl) {
+      navCountEl.textContent = String(BUILTIN_COUNT + customResources.length);
+    }
+  }
+
+  function renderCustomResources() {
+    grid.querySelectorAll('.custom-resource-card').forEach(el => el.remove());
+
+    const firstBuiltin = grid.querySelector('.builtin-resource-card');
+    customResources.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'resource-card custom-resource-card';
+      card.setAttribute('data-custom-resource-id', String(item.id));
+
+      const extLabel = escapeHtml((item.file_ext || 'PDF').toUpperCase());
+      const sizeLabel = escapeHtml(item.file_size_label || formatBytes(item.file_size || 0));
+      const title = escapeHtml(item.title);
+      const desc = escapeHtml(item.description);
+      const author = escapeHtml(item.author_name || 'Membre One Vision');
+      const hasImg = Boolean(item.image_url);
+      const isPublic = item.is_public !== false;
+      const canManage = item.can_manage !== false && item.can_delete !== false;
+
+      const coverHtml = hasImg
+        ? `<img src="${escapeHtml(item.image_url)}" alt="${title}" class="resource-cover-img" loading="lazy">`
+        : `<div class="resource-cover-icon">📘</div>`;
+
+      const visibilityPillHtml = canManage
+        ? `<button type="button" class="resource-visibility-pill ${isPublic ? 'is-public' : 'is-private'}" data-toggle-vis-resource="${escapeHtml(item.id)}" title="${isPublic ? 'Public : cliquer pour passer en Privé' : 'Privé : cliquer pour rendre Public'}">
+             <span>${isPublic ? '🌍 Public' : '🔒 Privé'}</span>
+           </button>`
+        : `<span class="resource-visibility-pill is-public" style="cursor:default;">🌍 Public</span>`;
+
+      const ownerBarHtml = canManage
+        ? `<div class="resource-owner-bar">
+             <button type="button" class="resource-owner-btn" data-edit-custom-resource="${escapeHtml(item.id)}" title="Modifier cet outil">
+               <span>✏️ Modifier</span>
+             </button>
+             <button type="button" class="resource-owner-btn is-danger" data-delete-custom-resource="${escapeHtml(item.id)}" title="Supprimer cet outil">
+               <span>🗑️ Supprimer</span>
+             </button>
+           </div>`
+        : '';
+
+      const dlActionHtml = usePhpApi
+        ? `<a href="${escapeHtml(item.file_url)}" download="${escapeHtml(item.file_name || 'outil.' + (item.file_ext || 'pdf').toLowerCase())}" class="btn btn-primary btn-sm resource-compact-dl-btn">
+             <span>Télécharger</span>
+           </a>`
+        : `<button type="button" class="btn btn-primary btn-sm resource-compact-dl-btn" data-download-custom-resource="${escapeHtml(item.id)}">
+             <span>Télécharger</span>
+           </button>`;
+
+      card.innerHTML = `
+        <div class="resource-cover">
+          <span class="resource-type-badge">${extLabel}</span>
+          ${visibilityPillHtml}
+          ${coverHtml}
+        </div>
+        <div class="resource-info">
+          <h3 class="resource-title" title="${title}">${title}</h3>
+          <p class="resource-desc" title="${desc}">${desc}</p>
+          <div class="resource-meta">${sizeLabel} • Par ${author}</div>
+        </div>
+        ${ownerBarHtml}
+        <div class="resource-download-actions">
+          ${dlActionHtml}
+        </div>
+      `;
+
+      if (firstBuiltin) {
+        grid.insertBefore(card, firstBuiltin);
+      } else {
+        grid.appendChild(card);
+      }
+    });
+
+    updateNavCount();
+  }
+
+  function resetModalFields(mode = 'create', existingItem = null) {
+    form.reset();
+    if (editIdInput) editIdInput.value = existingItem ? String(existingItem.id) : '';
+
+    if (mode === 'edit' && existingItem) {
+      if (modalTitleEl) modalTitleEl.textContent = "Modifier mon outil";
+      if (submitBtn) submitBtn.innerHTML = '<span>Enregistrer</span>';
+      if (titleInput) titleInput.value = existingItem.title || '';
+      if (descInput) descInput.value = existingItem.description || '';
+      if (imageInput) imageInput.required = false;
+      if (fileInput) fileInput.required = false;
+      if (existingItem.is_public === false) {
+        if (visPrivateRadio) visPrivateRadio.checked = true;
+      } else {
+        if (visPublicRadio) visPublicRadio.checked = true;
+      }
+      if (existingItem.image_url && imagePreview && imagePreviewWrap) {
+        imagePreview.src = existingItem.image_url;
+        imagePreviewWrap.style.display = 'flex';
+      } else if (imagePreviewWrap) {
+        imagePreviewWrap.style.display = 'none';
+      }
+      if (imageHint) {
+        imageHint.textContent = 'Optionnel en modification : choisissez une nouvelle image pour remplacer l\'actuelle (max 2 Mo).';
+        imageHint.className = 'resource-upload-hint';
+      }
+      if (fileHint) {
+        fileHint.textContent = `Fichier actuel : ${existingItem.file_name || 'document'} (${existingItem.file_size_label || ''}). Optionnel : choisissez un nouveau fichier pour le remplacer (max 5 Mo).`;
+        fileHint.className = 'resource-upload-hint';
+      }
+    } else {
+      if (modalTitleEl) modalTitleEl.textContent = "Ajouter un modèle ou un outil";
+      if (submitBtn) submitBtn.innerHTML = '<span>Publier</span>';
+      if (imageInput) imageInput.required = true;
+      if (fileInput) fileInput.required = true;
+      if (visPublicRadio) visPublicRadio.checked = true;
+      if (imagePreviewWrap) imagePreviewWrap.style.display = 'none';
+      if (imagePreview) imagePreview.src = '';
+      if (imageHint) {
+        imageHint.innerHTML = 'Obligatoire : JPG, PNG, WEBP ou GIF — <strong>2 Mo maximum</strong>.';
+        imageHint.className = 'resource-upload-hint';
+      }
+      if (fileHint) {
+        fileHint.innerHTML = 'Obligatoire : PDF, DOCX, XLSX, CSV, PPTX, ZIP, TXT — <strong>5 Mo maximum</strong>.';
+        fileHint.className = 'resource-upload-hint';
+      }
+    }
+  }
+
+  function openModal(mode = 'create', existingItem = null) {
+    resetModalFields(mode, existingItem);
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    if (titleInput) setTimeout(() => titleInput.focus(), 60);
+  }
+
+  function closeModal() {
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  if (btnOpen) btnOpen.addEventListener('click', () => openModal('create', null));
+  if (btnClose) btnClose.addEventListener('click', closeModal);
+  if (btnCancel) btnCancel.addEventListener('click', closeModal);
+  if (backdrop) backdrop.addEventListener('click', closeModal);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.style.display === 'flex') {
+      closeModal();
+    }
+  });
+
+  // Validation et aperçu en direct de l'image représentative
+  if (imageInput) {
+    imageInput.addEventListener('change', async () => {
+      const imgFile = imageInput.files && imageInput.files[0];
+      if (!imgFile) {
+        if (!editIdInput || !editIdInput.value) {
+          if (imagePreviewWrap) imagePreviewWrap.style.display = 'none';
+        }
+        if (imageHint) {
+          imageHint.innerHTML = 'Obligatoire : JPG, PNG, WEBP ou GIF — <strong>2 Mo maximum</strong>.';
+          imageHint.className = 'resource-upload-hint';
+        }
+        return;
+      }
+
+      const ext = getFileExt(imgFile.name);
+      if (!ALLOWED_IMG_EXTS.includes(ext)) {
+        imageInput.value = '';
+        if (imagePreviewWrap) imagePreviewWrap.style.display = 'none';
+        if (imageHint) {
+          imageHint.textContent = 'Format image invalide (JPG, PNG, WEBP ou GIF uniquement).';
+          imageHint.className = 'resource-upload-hint is-error';
+        }
+        return;
+      }
+
+      if (imgFile.size > MAX_RESOURCE_IMAGE_BYTES) {
+        imageInput.value = '';
+        if (imagePreviewWrap) imagePreviewWrap.style.display = 'none';
+        if (imageHint) {
+          imageHint.textContent = `Image trop lourde (${formatBytes(imgFile.size)}). Taille max : 2 Mo.`;
+          imageHint.className = 'resource-upload-hint is-error';
+        }
+        return;
+      }
+
+      try {
+        const dataUrl = await readFileAsDataUrl(imgFile);
+        if (imagePreview) imagePreview.src = dataUrl;
+        if (imagePreviewWrap) imagePreviewWrap.style.display = 'flex';
+        if (imageHint) {
+          imageHint.textContent = `Image prête : ${imgFile.name} (${formatBytes(imgFile.size)})`;
+          imageHint.className = 'resource-upload-hint is-ok';
+        }
+      } catch (err) {}
+    });
+  }
+
+  // Validation en direct du fichier PDF / modèle (taille max 5 Mo)
+  if (fileInput) {
+    fileInput.addEventListener('change', () => {
+      const docFile = fileInput.files && fileInput.files[0];
+      if (!docFile) {
+        if (fileHint) {
+          fileHint.innerHTML = 'Obligatoire : PDF, DOCX, XLSX, CSV, PPTX, ZIP, TXT — <strong>5 Mo maximum</strong>.';
+          fileHint.className = 'resource-upload-hint';
+        }
+        return;
+      }
+
+      const ext = getFileExt(docFile.name);
+      if (!ALLOWED_FILE_EXTS.includes(ext)) {
+        fileInput.value = '';
+        if (fileHint) {
+          fileHint.textContent = 'Format non autorisé. Utilisez PDF, DOCX, XLSX, CSV, PPTX, ZIP ou TXT.';
+          fileHint.className = 'resource-upload-hint is-error';
+        }
+        return;
+      }
+
+      if (docFile.size > MAX_RESOURCE_FILE_BYTES) {
+        fileInput.value = '';
+        if (fileHint) {
+          fileHint.textContent = `Fichier trop volumineux (${formatBytes(docFile.size)}). La limite est fixée à 5 Mo maximum.`;
+          fileHint.className = 'resource-upload-hint is-error';
+        }
+        return;
+      }
+
+      if (fileHint) {
+        fileHint.textContent = `Fichier prêt : ${docFile.name} (${formatBytes(docFile.size)})`;
+        fileHint.className = 'resource-upload-hint is-ok';
+      }
+    });
+  }
+
+  // Actions sur les outils : Télécharger, Public/Privé, Modifier, Supprimer
+  grid.addEventListener('click', async (e) => {
+    // 1. Téléchargement local (HTML statique)
+    const dlBtn = e.target.closest('[data-download-custom-resource]');
+    if (dlBtn) {
+      const id = dlBtn.getAttribute('data-download-custom-resource');
+      const item = customResources.find(r => String(r.id) === String(id));
+      if (!item || !item.file_data_url) return;
+
+      const a = document.createElement('a');
+      a.href = item.file_data_url;
+      a.download = item.file_name || `outil.${(item.file_ext || 'pdf').toLowerCase()}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`Téléchargement de « ${item.title} » lancé !`);
+      return;
+    }
+
+    // 2. Bascule Public / Privé
+    const visBtn = e.target.closest('[data-toggle-vis-resource]');
+    if (visBtn) {
+      e.preventDefault();
+      const id = visBtn.getAttribute('data-toggle-vis-resource');
+      const item = customResources.find(r => String(r.id) === String(id));
+      if (!item) return;
+
+      const nextIsPublic = item.is_public === false;
+      if (usePhpApi) {
+        fetch('api/ressources.php', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfMeta.getAttribute('content') || ''
+          },
+          body: JSON.stringify({ action: 'toggle_visibility', id: Number(id), is_public: nextIsPublic })
+        })
+          .then(r => r.json())
+          .then(data => {
+            if (data && data.success && data.resource) {
+              item.is_public = data.resource.is_public;
+              renderCustomResources();
+              showToast(item.is_public ? '🌍 Outil passé en Public (visible par tous).' : '🔒 Outil passé en Privé (visible uniquement par vous).');
+            } else {
+              showToast((data && data.error) || 'Impossible de modifier la visibilité.');
+            }
+          })
+          .catch(() => showToast('Erreur réseau.'));
+      } else {
+        item.is_public = nextIsPublic;
+        try { await idbSaveResource(item); } catch (err) {}
+        renderCustomResources();
+        showToast(item.is_public ? '🌍 Outil passé en Public (visible par tous).' : '🔒 Outil passé en Privé (visible uniquement par vous).');
+      }
+      return;
+    }
+
+    // 3. Modifier un outil existant
+    const editBtn = e.target.closest('[data-edit-custom-resource]');
+    if (editBtn) {
+      e.preventDefault();
+      const id = editBtn.getAttribute('data-edit-custom-resource');
+      const item = customResources.find(r => String(r.id) === String(id));
+      if (item) {
+        openModal('edit', item);
+      }
+      return;
+    }
+
+    // 4. Supprimer un outil
+    const delBtn = e.target.closest('[data-delete-custom-resource]');
+    if (!delBtn) return;
+    e.preventDefault();
+    const idToDelete = delBtn.getAttribute('data-delete-custom-resource');
+    if (!idToDelete) return;
+    if (!window.confirm('Voulez-vous vraiment supprimer cet outil ?')) return;
+
+    if (usePhpApi) {
+      fetch('api/ressources.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfMeta.getAttribute('content') || ''
+        },
+        body: JSON.stringify({ action: 'delete', id: Number(idToDelete) })
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.success) {
+            customResources = customResources.filter(r => String(r.id) !== String(idToDelete));
+            renderCustomResources();
+            showToast('Outil supprimé avec succès.');
+          } else {
+            showToast((data && data.error) || 'Impossible de supprimer cet outil.');
+          }
+        })
+        .catch(() => showToast('Erreur réseau lors de la suppression.'));
+    } else {
+      try {
+        await idbDeleteResource(idToDelete);
+      } catch (err) {}
+      customResources = customResources.filter(r => String(r.id) !== String(idToDelete));
+      renderCustomResources();
+      showToast('Outil supprimé avec succès.');
+    }
+  });
+
+  // Soumission du formulaire (Création OU Modification)
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const editId = editIdInput ? editIdInput.value.trim() : '';
+    const isEditing = Boolean(editId);
+    const title = titleInput ? titleInput.value.trim() : '';
+    const description = descInput ? descInput.value.trim() : '';
+    const docFile = fileInput && fileInput.files ? fileInput.files[0] : null;
+    const imgFile = imageInput && imageInput.files ? imageInput.files[0] : null;
+    const isPublic = !(visPrivateRadio && visPrivateRadio.checked);
+
+    if (title.length < 2) {
+      showToast("Veuillez indiquer le nom de l'outil.");
+      return;
+    }
+    if (description.length < 5) {
+      showToast("Veuillez saisir une petite description de l'outil.");
+      return;
+    }
+
+    if (!isEditing) {
+      if (!imgFile) {
+        showToast("L'image représentative est obligatoire.");
+        return;
+      }
+      if (!docFile) {
+        showToast('Le téléversement du fichier PDF ou modèle est obligatoire.');
+        return;
+      }
+    }
+
+    if (docFile) {
+      const ext = getFileExt(docFile.name);
+      if (!ALLOWED_FILE_EXTS.includes(ext)) {
+        showToast('Format de fichier non autorisé.');
+        return;
+      }
+      if (docFile.size <= 0 || docFile.size > MAX_RESOURCE_FILE_BYTES) {
+        showToast(`Fichier trop volumineux (${formatBytes(docFile.size)}). Taille maximale : 5 Mo.`);
+        return;
+      }
+    }
+
+    if (imgFile) {
+      const imgExt = getFileExt(imgFile.name);
+      if (!ALLOWED_IMG_EXTS.includes(imgExt) || imgFile.size <= 0 || imgFile.size > MAX_RESOURCE_IMAGE_BYTES) {
+        showToast("Image représentative invalide ou supérieure à 2 Mo.");
+        return;
+      }
+    }
+
+    const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = isEditing ? 'Enregistrement...' : 'Publication...';
+    }
+
+    if (usePhpApi) {
+      const fd = new FormData();
+      fd.append('action', isEditing ? 'update' : 'create');
+      if (isEditing) fd.append('id', editId);
+      fd.append('title', title);
+      fd.append('description', description);
+      fd.append('is_public', isPublic ? '1' : '0');
+      if (docFile) fd.append('resource_file', docFile);
+      if (imgFile) fd.append('resource_image', imgFile);
+
+      fetch('api/ressources.php', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-Token': csrfMeta.getAttribute('content') || ''
+        },
+        body: fd
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origBtnHtml;
+          }
+          if (!data || !data.success || !data.resource) {
+            showToast((data && data.error) || "Impossible d'enregistrer cet outil.");
+            return;
+          }
+          if (isEditing) {
+            const idx = customResources.findIndex(r => String(r.id) === String(editId));
+            if (idx !== -1) customResources[idx] = data.resource;
+          } else {
+            customResources.unshift(data.resource);
+          }
+          renderCustomResources();
+          closeModal();
+          showToast(isEditing ? 'Outil modifié avec succès !' : 'Outil publié avec succès !');
+        })
+        .catch(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origBtnHtml;
+          }
+          showToast("Erreur réseau lors de l'envoi du fichier.");
+        });
+      return;
+    }
+
+    // Mode HTML statique : stockage IndexedDB
+    try {
+      if (isEditing) {
+        const idx = customResources.findIndex(r => String(r.id) === String(editId));
+        if (idx === -1) return;
+        const current = { ...customResources[idx] };
+        current.title = title;
+        current.description = description;
+        current.is_public = isPublic;
+        if (docFile) {
+          current.file_name = docFile.name;
+          current.file_ext = getFileExt(docFile.name).toUpperCase();
+          current.file_size = docFile.size;
+          current.file_size_label = formatBytes(docFile.size);
+          current.file_data_url = await readFileAsDataUrl(docFile);
+        }
+        if (imgFile) {
+          current.image_url = await readFileAsDataUrl(imgFile);
+        }
+        await idbSaveResource(current);
+        customResources[idx] = current;
+        renderCustomResources();
+        closeModal();
+        showToast('Outil modifié avec succès !');
+      } else {
+        const fileDataUrl = await readFileAsDataUrl(docFile);
+        const imageDataUrl = await readFileAsDataUrl(imgFile);
+        const userNameEl = document.getElementById('dashUserName');
+        const authorName = (userNameEl && userNameEl.textContent.trim()) || localStorage.getItem('ov_member_name') || 'Membre One Vision';
+
+        const newRes = {
+          id: 'res-' + Date.now(),
+          title,
+          description,
+          file_name: docFile.name,
+          file_ext: getFileExt(docFile.name).toUpperCase(),
+          file_size: docFile.size,
+          file_size_label: formatBytes(docFile.size),
+          file_data_url: fileDataUrl,
+          image_url: imageDataUrl,
+          is_public: isPublic,
+          author_name: authorName,
+          created_ts: Date.now(),
+          can_manage: true,
+          can_delete: true
+        };
+
+        await idbSaveResource(newRes);
+        customResources.unshift(newRes);
+        renderCustomResources();
+        closeModal();
+        showToast(isPublic ? 'Outil publié en Public !' : 'Outil enregistré en Privé !');
+      }
+    } catch (err) {
+      showToast("Erreur lors de l'enregistrement local du fichier.");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origBtnHtml;
+      }
+    }
+  });
+
+  // Chargement initial
+  if (usePhpApi) {
+    fetch('api/ressources.php')
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.success && Array.isArray(data.resources)) {
+          customResources = data.resources;
+        }
+        renderCustomResources();
+      })
+      .catch(() => renderCustomResources());
+  } else {
+    idbGetAllResources().then(items => {
+      customResources = items;
+      renderCustomResources();
+    });
+  }
+}
+
+/* ==========================================================================
+   PARAMÈTRES DU COMPTE — NAVIGATION PAR ONGLETS HORIZONTAUX (PAGE COMPACTE)
+   ========================================================================== */
+function initSettingsSubTabs() {
+  const tabsNav = document.getElementById('settingsTabsNav');
+  const settingsSection = document.getElementById('tab-parametres');
+  if (!tabsNav || !settingsSection) return;
+
+  const tabBtns = tabsNav.querySelectorAll('.settings-tab-btn[data-settings-pane]');
+  const panes = settingsSection.querySelectorAll('.settings-pane[data-settings-pane-content]');
+  const formActionsBar = document.getElementById('settingsFormActionsBar');
+  const settingsForm = document.getElementById('accountSettingsForm');
+  const formPanes = ['pane-photo', 'pane-infos', 'pane-securite'];
+
+  function activateSettingsPane(paneId) {
+    hideToast();
+    tabBtns.forEach(btn => {
+      const isMatch = btn.getAttribute('data-settings-pane') === paneId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+
+    panes.forEach(pane => {
+      const isMatch = pane.getAttribute('data-settings-pane-content') === paneId;
+      pane.classList.toggle('active', isMatch);
+    });
+
+    if (formActionsBar) {
+      formActionsBar.style.display = formPanes.includes(paneId) ? '' : 'none';
+    }
+  }
+
+  tabsNav.addEventListener('click', (e) => {
+    const btn = e.target.closest('.settings-tab-btn[data-settings-pane]');
+    if (!btn) return;
+    const paneId = btn.getAttribute('data-settings-pane');
+    if (paneId) activateSettingsPane(paneId);
+  });
+
+  // Si un champ requis caché dans un autre onglet est invalide, basculer automatiquement dessus
+  if (settingsForm) {
+    settingsForm.addEventListener('invalid', (e) => {
+      const parentPane = e.target && e.target.closest ? e.target.closest('.settings-pane[data-settings-pane-content]') : null;
+      if (parentPane) {
+        const paneId = parentPane.getAttribute('data-settings-pane-content');
+        if (paneId) activateSettingsPane(paneId);
+      }
+    }, true);
+  }
+
+  activateSettingsPane('pane-photo');
 }
 
 
