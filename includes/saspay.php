@@ -31,6 +31,14 @@ class SasPayClient {
      * Effectue une requête HTTP vers l'API SasPay
      */
     private function request(string $method, string $endpoint, ?array $data = null, array $headers = []): array {
+        if (defined('SASPAY_ENABLED') && !SASPAY_ENABLED) {
+            return [
+                'success' => false,
+                'code'    => 503,
+                'error'   => "Le paiement SasPay est temporairement désactivé."
+            ];
+        }
+
         if (empty($this->apiKey)) {
             return [
                 'success' => false,

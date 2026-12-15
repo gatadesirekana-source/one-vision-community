@@ -36,8 +36,12 @@ class PaymentService {
      * Prend en charge les modes 'saspay' (production/live) et 'simulation'.
      */
     public static function creerPaiement(array $utilisateur, array $plan, string $periodicite): array {
-        // 1. Contrôle du mode de paiement
-        $mode = strtolower(trim(getenv('PAIEMENT_MODE') ?: (defined('PAIEMENT_MODE') ? PAIEMENT_MODE : 'saspay')));
+        // 1. Contrôle du mode de paiement (SasPay désactivé si SASPAY_ENABLED === false)
+        $saspayEnabled = defined('SASPAY_ENABLED') ? (bool)SASPAY_ENABLED : false;
+        $mode = strtolower(trim(getenv('PAIEMENT_MODE') ?: (defined('PAIEMENT_MODE') ? PAIEMENT_MODE : 'simulation')));
+        if (!$saspayEnabled && $mode === 'saspay') {
+            $mode = 'simulation';
+        }
         if ($mode !== 'simulation' && $mode !== 'saspay') {
             return [
                 'success' => false,
@@ -220,8 +224,8 @@ class PaymentService {
             ];
         }
 
-        // Pour SasPay en l'absence de webhook direct, revérifier le statut auprès de l'API
-        if ($payment['methode'] === 'saspay' && $payment['statut'] !== 'reussi' && $transactionData === null) {
+        // Pour SasPay en l'absence de webhook direct, revérifier le statut auprès de l'API (uniquement si SasPay actif)
+        if ($payment['methode'] === 'saspay' && defined('SASPAY_ENABLED') && SASPAY_ENABLED && $payment['statut'] !== 'reussi' && $transactionData === null) {
             $saspay = new SasPayClient();
             $verified = false;
             $failed = false;

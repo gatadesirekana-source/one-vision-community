@@ -11,6 +11,19 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 require_once __DIR__ . '/../includes/config.php';
+
+// SasPay temporairement désactivé — réactiver via SASPAY_ENABLED dans includes/config.php
+if (!defined('SASPAY_ENABLED') || !SASPAY_ENABLED) {
+    http_response_code(503);
+    echo json_encode([
+        'success'  => false,
+        'paid'     => false,
+        'disabled' => true,
+        'error'    => 'Le paiement SasPay est temporairement désactivé.'
+    ]);
+    exit;
+}
+
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/saspay.php';
 require_once __DIR__ . '/../includes/payment_service.php';

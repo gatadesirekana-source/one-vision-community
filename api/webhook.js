@@ -9,9 +9,20 @@
 
 const crypto = require('crypto');
 
+// SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver plus tard
+const SASPAY_ENABLED = false;
+
 const SASPAY_WEBHOOK_SECRET = process.env.SASPAY_WEBHOOK_SECRET || 'f54886cb396f31a266eca274a15191f82cf63ed6cffc4d80e27ddc0ae51ff9ea';
 
 module.exports = async function handler(req, res) {
+  if (!SASPAY_ENABLED) {
+    return res.status(503).json({
+      success: false,
+      disabled: true,
+      error: 'Le webhook SasPay est temporairement désactivé.'
+    });
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Méthode non autorisée. Utilisez POST.' });
   }

@@ -243,9 +243,33 @@
       }
     }
 
+    // SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver la passerelle SasPay plus tard
+    const SASPAY_ENABLED = false;
+
     async function handleSubscriptionCheckout(plan, event) {
       if (event) event.preventDefault();
       const btn = event ? event.currentTarget : null;
+
+      // Mode sans SasPay : accès direct au dashboard sans redirection de paiement externe
+      if (!SASPAY_ENABLED) {
+        if (btn) {
+          btn.innerHTML = '<span>Activation de votre espace...</span>';
+          btn.style.pointerEvents = 'none';
+          btn.style.opacity = '0.85';
+        }
+        try {
+          localStorage.setItem('ov_has_paid', 'true');
+          localStorage.setItem('ov_subscription_status', 'active');
+          localStorage.setItem('ov_subscription_plan', plan || 'membre');
+          localStorage.setItem('ov_subscription_periodicite', currentPeriod || 'mensuel');
+          if (!localStorage.getItem('ov_user_role')) {
+            localStorage.setItem('ov_user_role', 'membre');
+          }
+        } catch (e) {}
+        window.location.href = 'dashboard.html';
+        return;
+      }
+
       let originalHtml = '';
       if (btn) {
         originalHtml = btn.innerHTML;

@@ -7,6 +7,9 @@
 
 const crypto = require('crypto');
 
+// SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver plus tard
+const SASPAY_ENABLED = false;
+
 const SASPAY_API_KEY = process.env.SASPAY_API_KEY || 'sk_live_Ecoz4FOTUB21-kWstdXwE5UFuAyo07f4SeAMQPwVh8U';
 const SASPAY_BASE_URL = 'https://api.saspay.me/api/v1';
 
@@ -18,6 +21,14 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
+  }
+
+  if (!SASPAY_ENABLED) {
+    return res.status(503).json({
+      success: false,
+      disabled: true,
+      error: 'Le paiement SasPay est temporairement désactivé.'
+    });
   }
 
   if (req.method !== 'POST') {

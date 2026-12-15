@@ -2,9 +2,21 @@
  * ONE VISION COMMUNITY — SERVERLESS CHECK PAYMENT STATUS (VERCEL / NODE.JS)
  */
 
+// SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver plus tard
+const SASPAY_ENABLED = false;
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+
+  if (!SASPAY_ENABLED) {
+    return res.status(503).json({
+      success: false,
+      paid: false,
+      disabled: true,
+      error: 'Le paiement SasPay est temporairement désactivé.'
+    });
+  }
 
   const { ref, session_id } = req.query;
   const targetId = session_id || ref;

@@ -270,6 +270,14 @@
         return;
       }
 
+      // SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver la vérification SasPay
+      const SASPAY_ENABLED = false;
+
+      if (!SASPAY_ENABLED) {
+        showSuccessScreen();
+        return;
+      }
+
       // 3. Si un session_id ou ref existe, vérifier en direct auprès de SasPay via l'API
       if (sessionId || urlParams.get('ref')) {
         if (sectionSuccess) sectionSuccess.style.display = 'none';
