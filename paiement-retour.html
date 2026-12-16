@@ -188,8 +188,7 @@
       const headerBadge = document.getElementById('headerBadge');
       const pageTitleTag = document.getElementById('pageTitleTag');
 
-      const isAnimateur = (plan === 'animateur');
-      const targetUrl = isAnimateur ? 'espace-animateur.html' : 'dashboard.html';
+      const targetUrl = 'dashboard.php';
 
       function showFailedScreen(msg) {
         if (sectionChecking) sectionChecking.style.display = 'none';
@@ -206,15 +205,12 @@
         }
         const failedPlanEl = document.getElementById('summaryPlanNameFailed');
         if (failedPlanEl) {
-          failedPlanEl.textContent = isAnimateur ? 'Formule Animateur & Expert' : 'Formule Membre Standard';
+          failedPlanEl.textContent = 'Formule Membre';
         }
         const retryBtn = document.getElementById('btnRetryPayment');
         if (retryBtn) {
-          retryBtn.href = `choisir-abonnement.html?plan=${encodeURIComponent(plan)}&periodicite=${encodeURIComponent(periodicite)}`;
+          retryBtn.href = `choisir-abonnement.php?periodicite=${encodeURIComponent(periodicite)}`;
         }
-        try {
-          localStorage.setItem('ov_has_paid', 'false');
-        } catch (e) {}
       }
 
       function showSuccessScreen() {
@@ -229,31 +225,16 @@
 
         document.getElementById('summaryRef').textContent = ref;
         document.getElementById('summaryPeriod').textContent = periodicite === 'annuel' ? 'Annuel (2 mois offerts)' : 'Mensuel';
-        document.getElementById('summaryPlanName').textContent = isAnimateur ? 'Formule Animateur & Expert' : 'Formule Membre Standard';
+        document.getElementById('summaryPlanName').textContent = 'Formule Membre';
 
         const btnEl = document.getElementById('btnDashboard');
         const btnTextEl = document.getElementById('btnDashboardText');
 
         if (btnEl) {
           btnEl.href = targetUrl;
-          if (isAnimateur) {
-            btnEl.style.background = 'linear-gradient(135deg, #f97316, #ea580c)';
-          }
         }
         if (btnTextEl) {
-          btnTextEl.textContent = isAnimateur ? "Continuer vers l'Espace Animateur" : "Continuer vers le dashboard";
-        }
-
-        try {
-          localStorage.setItem('ov_has_paid', 'true');
-          localStorage.setItem('ov_subscription_status', 'active');
-          localStorage.setItem('ov_subscription_plan', isAnimateur ? 'animateur' : 'membre');
-          localStorage.setItem('ov_subscription_periodicite', periodicite);
-          localStorage.setItem('ov_payment_reference', ref);
-          localStorage.setItem('ov_user_role', isAnimateur ? 'animateur' : 'membre');
-          localStorage.setItem('ov_is_creator', isAnimateur ? 'true' : 'false');
-        } catch (e) {
-          console.warn('LocalStorage non accessible', e);
+          btnTextEl.textContent = "Continuer vers le dashboard";
         }
       }
 
@@ -264,52 +245,34 @@
         return;
       }
 
-      // 2. Détection succès explicite dans l'URL
-      if (rawStatus === 'success' || rawStatus === 'paid' || rawStatus === 'reussi') {
-        showSuccessScreen();
-        return;
-      }
-
-      // SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver la vérification SasPay
-      const SASPAY_ENABLED = false;
-
-      if (!SASPAY_ENABLED) {
-        showSuccessScreen();
-        return;
-      }
-
-      // 3. Si un session_id ou ref existe, vérifier en direct auprès de SasPay via l'API
-      if (sessionId || urlParams.get('ref')) {
-        if (sectionSuccess) sectionSuccess.style.display = 'none';
-        if (sectionChecking) sectionChecking.style.display = 'block';
-
-        try {
-          const apiEndpoint = (window.location.protocol === 'file:' || !window.location.origin)
-            ? 'api/check-payment-status.php'
-            : `/api/check-payment-status?session_id=${encodeURIComponent(sessionId || ref)}&ref=${encodeURIComponent(ref)}`;
-
-          const resp = await fetch(apiEndpoint);
-          const data = await resp.json();
-
-          if (data && data.paid) {
-            showSuccessScreen();
-          } else if (data && data.status === 'echoue') {
-            showFailedScreen(data.message || "Nous n'avons pas reçu le paiement.");
-          } else {
-            // Toujours en attente ou non confirmé
-            showFailedScreen("Nous n'avons pas encore reçu la confirmation de votre paiement par SasPay. Si vous n'avez pas finalisé la transaction, vous pouvez recommencer ci-dessous.");
-          }
-        } catch (err) {
-          // Si l'API n'est pas joignable (statique pur sans backend), afficher l'écran selon la présence de paramètres
-          if (sessionId || urlParams.get('ref')) {
-            showSuccessScreen();
-          } else {
-            showFailedScreen("Impossible de vérifier le règlement.");
-          }
-        }
-      } else {
-        // Aucune référence ni session fournie : affichage échec par sécurité
+      // 2. Sécurité stricte : ne jamais faire confiance à ?status=success dans l'URL.
+      // Vérification obligatoire côté serveur auprès de l'API SasPay.
+      const lookupRef = sessionId || urlParams.get('ref') || '';
+      if (!lookupRef) {
         showFailedScreen("Aucun paiement récent n'a été détecté. Veuillez choisir votre formule ci-dessous.");
+        return;
+      }
+
+      if (sectionSuccess) sectionSuccess.style.display = 'none';
+      if (sectionChecking) sectionChecking.style.display = 'block';
+
+      try {
+        const query = `session_id=${encodeURIComponent(lookupRef)}&ref=${encodeURIComponent(lookupRef)}`;
+        let resp = await fetch(`api/check-payment-status.php?${query}`, { cache: 'no-store' });
+        if (!resp.ok) {
+          resp = await fetch(`/api/check-payment-status?${query}`, { cache: 'no-store' });
+        }
+        const data = await resp.json();
+
+        if (data && data.paid === true) {
+          showSuccessScreen();
+        } else if (data && data.status === 'echoue') {
+          showFailedScreen(data.message || "Nous n'avons pas reçu le paiement.");
+        } else {
+          showFailedScreen("Votre paiement est en cours de confirmation auprès de SasPay. Si vous venez de payer, rechargez cette page dans quelques secondes.");
+        }
+      } catch (err) {
+        showFailedScreen("Impossible de vérifier le règlement auprès du serveur SasPay. Veuillez réessayer dans un instant.");
       }
     });
   </script>

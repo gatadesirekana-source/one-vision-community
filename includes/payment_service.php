@@ -1,411 +1,445 @@
 <?php
 /**
- * ONE VISION COMMUNITY — MODULE DE PAIEMENT GÉNÉRIQUE & SIMULATION
- * 
- * Conçu de façon strictement isolée et modulaire :
- * - Aucun nom de prestataire n'est mentionné
- * - creerPaiement() : initialise une intention de règlement
- * - confirmerPaiement() : active la formule, met à jour le rôle et gère la transition atomique
- * - La simulation n'est active que si PAIEMENT_MODE=simulation
+ * ONE VISION COMMUNITY — SERVICE DE PAIEMENT UNIFIÉ (ADAPTATEUR SASPAY + ENTIERS)
+ *
+ * Principes stricts :
+ * 1. Montants stockés et calculés en nombres entiers (centimes / unités mineures).
+ * 2. Passe par PaymentGatewayInterface (SasPayGateway par défaut) : passerelle isolée et remplaçable.
+ * 3. Jamais d'activation sur la seule foi de la page de retour navigateur :
+ *    seul un webhook signé ou une vérification serveur auprès de SasPay active/prolonge l'abonnement.
+ * 4. Formule unique Membre (Mensuel ou Annuel), prix/devise lus en base (modifiables sans toucher au code).
  */
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/permissions.php';
-require_once __DIR__ . '/saspay.php';
+require_once __DIR__ . '/payments/PaymentGatewayInterface.php';
+require_once __DIR__ . '/payments/SasPayGateway.php';
 
 class PaymentService {
 
-    /**
-     * Règle de calcul du montant à payer pour une formule et une périodicité.
-     * 
-     * RÈGLE MÉTIER ACTUELLE :
-     * Plein montant de la formule choisie, sans prorata ni déduction (upgrade ou premier abonnement).
-     * Cette fonction isolée peut être adaptée plus tard pour intégrer un prorata si nécessaire.
-     */
-    public static function calculerMontantFormule(array $plan, string $periodicite, ?array $currentSubscription = null): float {
-        $periodicite = strtolower(trim($periodicite));
-        if ($periodicite === 'annuel') {
-            return (float)$plan['prix_annuel'];
-        }
-        return (float)$plan['prix_mensuel'];
+    public static function getGateway(): PaymentGatewayInterface {
+        return new SasPayGateway();
     }
 
     /**
-     * Initialise un paiement pour un utilisateur, une formule et une périodicité.
-     * Prend en charge les modes 'saspay' (production/live) et 'simulation'.
+     * Retourne le montant entier (plus petite unité) pour un plan et une périodicité.
      */
-    public static function creerPaiement(array $utilisateur, array $plan, string $periodicite): array {
-        // 1. Contrôle du mode de paiement (SasPay désactivé si SASPAY_ENABLED === false)
-        $saspayEnabled = defined('SASPAY_ENABLED') ? (bool)SASPAY_ENABLED : false;
-        $mode = strtolower(trim(getenv('PAIEMENT_MODE') ?: (defined('PAIEMENT_MODE') ? PAIEMENT_MODE : 'simulation')));
-        if (!$saspayEnabled && $mode === 'saspay') {
-            $mode = 'simulation';
+    public static function calculerMontantCents(array $plan, string $periodicite): int {
+        $periodicite = strtolower(trim($periodicite));
+        $currency = strtoupper((string)($plan['devise'] ?? get_app_setting('currency', 'EUR')));
+        if ($periodicite === 'annuel') {
+            if (isset($plan['prix_annuel_cents']) && (int)$plan['prix_annuel_cents'] > 0) {
+                return (int)$plan['prix_annuel_cents'];
+            }
+            return decimal_to_minor_units($plan['prix_annuel'] ?? 89, $currency);
         }
-        if ($mode !== 'simulation' && $mode !== 'saspay') {
+        if (isset($plan['prix_mensuel_cents']) && (int)$plan['prix_mensuel_cents'] > 0) {
+            return (int)$plan['prix_mensuel_cents'];
+        }
+        return decimal_to_minor_units($plan['prix_mensuel'] ?? 9, $currency);
+    }
+
+    /**
+     * Rétrocompatibilité : montant décimal dérivé de l'entier.
+     */
+    public static function calculerMontantFormule(array $plan, string $periodicite, ?array $currentSubscription = null): float {
+        $currency = strtoupper((string)($plan['devise'] ?? get_app_setting('currency', 'EUR')));
+        $cents = self::calculerMontantCents($plan, $periodicite);
+        return (float)cents_to_api_decimal($cents, $currency);
+    }
+
+    /**
+     * Crée un paiement en attente en base et initialise la session auprès de SasPay (live ou sandbox).
+     */
+    public static function creerPaiement(array $utilisateur, array $plan, string $periodicite, ?PaymentGatewayInterface $gateway = null): array {
+        $periodicite = in_array(strtolower($periodicite), ['annuel', 'mensuel'], true) ? strtolower($periodicite) : 'mensuel';
+        $currency = strtoupper(trim((string)($plan['devise'] ?? get_app_setting('currency', 'EUR'))));
+        $amountCents = self::calculerMontantCents($plan, $periodicite);
+        $amountDecimal = (float)cents_to_api_decimal($amountCents, $currency);
+        $userId = (int)$utilisateur['id'];
+        $planId = (int)$plan['id'];
+        $planCode = (string)($plan['code'] ?? 'membre');
+        $planNom = (string)($plan['nom'] ?? 'Formule Membre');
+
+        $mode = strtolower(trim(getenv('PAIEMENT_MODE') ?: (defined('PAIEMENT_MODE') ? PAIEMENT_MODE : 'saspay')));
+        $db = get_db();
+
+        // Mode simulation explicite (réservé aux tests unitaires automatisés)
+        if ($mode === 'simulation') {
+            $reference = 'PAY-SIM-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(4)));
+            $stmt = $db->prepare("
+                INSERT INTO payments (
+                    user_id, plan_id, periodicite, montant, montant_cents, net_cents, devise,
+                    statut, reference_externe, provider, methode, payment_method_detail, is_sandbox, date_paiement, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'en_attente', ?, 'simulation', 'simulation', 'Sandbox simulation', 1, datetime('now'), datetime('now'))
+            ");
+            $stmt->execute([$userId, $planId, $periodicite, $amountDecimal, $amountCents, $amountCents, $currency, $reference]);
+
             return [
-                'success' => false,
-                'error'   => "Aucun prestataire de paiement valide n'est configuré."
+                'success'       => true,
+                'mode'          => 'simulation',
+                'is_sandbox'    => true,
+                'payment_id'    => (int)$db->lastInsertId(),
+                'reference'     => $reference,
+                'montant_cents' => $amountCents,
+                'montant'       => $amountDecimal,
+                'devise'        => $currency,
+                'plan_id'       => $planId,
+                'plan_code'     => $planCode,
+                'plan_nom'      => $planNom,
+                'periodicite'   => $periodicite,
+                'user_id'       => $userId
             ];
         }
 
-        $periodicite = in_array(strtolower($periodicite), ['annuel', 'mensuel'], true) ? strtolower($periodicite) : 'mensuel';
-        $montant = self::calculerMontantFormule($plan, $periodicite);
-        $devise = $plan['devise'] ?? 'EUR';
-        $userId = (int)$utilisateur['id'];
-
-        $db = get_db();
-
-        // Mode SasPay (Live ou Test via API REST)
-        if ($mode === 'saspay') {
-            $reference = 'PAY-SAS-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(4)));
-
-            try {
-                $stmt = $db->prepare("
-                    INSERT INTO payments (
-                        user_id, montant, devise, statut, reference_externe, methode, date_paiement
-                    ) VALUES (
-                        ?, ?, ?, 'en_attente', ?, 'saspay', datetime('now')
-                    )
-                ");
-                $stmt->execute([$userId, $montant, $devise, $reference]);
-                $paymentId = (int)$db->lastInsertId();
-
-                $saspay = new SasPayClient();
-                $customerName = trim($utilisateur['full_name'] ?? '');
-                if (empty($customerName)) {
-                    $customerName = trim(($utilisateur['prenom'] ?? '') . ' ' . ($utilisateur['nom'] ?? ''));
-                }
-                if (empty($customerName)) {
-                    $customerName = $utilisateur['email'] ?? 'Membre One Vision';
-                }
-                $periodLabel = ($periodicite === 'annuel') ? 'Annuel' : 'Mensuel';
-
-                $returnUrl = rtrim(APP_URL, '/') . '/paiement-retour.php?ref=' . urlencode($reference) . '&plan=' . urlencode($plan['code']) . '&periodicite=' . urlencode($periodicite);
-
-                // Sauvegarde en session pour fiabiliser le retour même si des paramètres URL sont perdus
-                if (session_status() === PHP_SESSION_ACTIVE) {
-                    $_SESSION['last_payment_ref'] = $reference;
-                    $_SESSION['last_payment_plan'] = $plan['code'];
-                    $_SESSION['last_payment_period'] = $periodicite;
-                }
-
-                $sessionResult = $saspay->createCheckoutSession([
-                    'amount'         => $montant,
-                    'currency'       => $devise,
-                    'description'    => "One Vision Community — {$plan['nom']} ({$periodLabel})",
-                    'customer_email' => $utilisateur['email'],
-                    'customer_name'  => $customerName,
-                    'customer_phone' => $utilisateur['telephone'] ?? '',
-                    'return_url'     => $returnUrl,
-                    'metadata'       => [
-                        'payment_id'  => $paymentId,
-                        'reference'   => $reference,
-                        'user_id'     => $userId,
-                        'plan_id'     => $plan['id'],
-                        'plan_code'   => $plan['code'],
-                        'periodicite' => $periodicite
-                    ]
-                ]);
-
-                if (!$sessionResult['success']) {
-                    return [
-                        'success' => false,
-                        'error'   => "SasPay : " . ($sessionResult['error'] ?? "Impossible d'initialiser la session de paiement.")
-                    ];
-                }
-
-                $sessionId = $sessionResult['session_id'];
-                $checkoutUrl = $sessionResult['checkout_url'];
-
-                // Mise à jour du paiement avec les identifiants de session
-                $stmtUp = $db->prepare("UPDATE payments SET session_id = ?, checkout_url = ? WHERE id = ?");
-                $stmtUp->execute([$sessionId, $checkoutUrl, $paymentId]);
-
-                return [
-                    'success'      => true,
-                    'mode'         => 'saspay',
-                    'payment_id'   => $paymentId,
-                    'reference'    => $reference,
-                    'session_id'   => $sessionId,
-                    'checkout_url' => $checkoutUrl,
-                    'montant'      => $montant,
-                    'devise'       => $devise,
-                    'plan_id'      => $plan['id'],
-                    'plan_code'    => $plan['code'],
-                    'plan_nom'     => $plan['nom'],
-                    'periodicite'  => $periodicite,
-                    'user_id'      => $userId
-                ];
-            } catch (Exception $e) {
-                return [
-                    'success' => false,
-                    'error'   => "Impossible d'initialiser le paiement SasPay : " . $e->getMessage()
-                ];
-            }
-        }
-
-        // Mode Simulation
-        $reference = 'PAY-SIM-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(4)));
+        // Mode passerelle SasPay (Sandbox ou Production selon SASPAY_BASE_URL / SASPAY_API_KEY)
+        $gw = $gateway ?? self::getGateway();
+        $isSandbox = $gw->isSandbox();
+        $prefix = $isSandbox ? 'PAY-SBX-' : 'PAY-SAS-';
+        $reference = $prefix . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(4)));
 
         try {
             $stmt = $db->prepare("
                 INSERT INTO payments (
-                    user_id, montant, devise, statut, reference_externe, methode, date_paiement
-                ) VALUES (
-                    ?, ?, ?, 'en_attente', ?, 'simulation', datetime('now')
-                )
+                    user_id, plan_id, periodicite, montant, montant_cents, net_cents, devise,
+                    statut, reference_externe, provider, methode, payment_method_detail, is_sandbox, date_paiement, updated_at
+                ) VALUES (?, ?, ?, ?, ?, 0, ?, 'en_attente', ?, ?, 'saspay', 'SasPay (en attente)', ?, datetime('now'), datetime('now'))
             ");
-            $stmt->execute([$userId, $montant, $devise, $reference]);
-            $paymentId = $db->lastInsertId();
+            $stmt->execute([
+                $userId, $planId, $periodicite, $amountDecimal, $amountCents, $currency,
+                $reference, $gw->getProviderName(), $isSandbox ? 1 : 0
+            ]);
+            $paymentId = (int)$db->lastInsertId();
+
+            $customerName = trim((string)($utilisateur['full_name'] ?? ''));
+            if ($customerName === '') {
+                $customerName = (string)($utilisateur['email'] ?? 'Membre One Vision');
+            }
+            $periodLabel = ($periodicite === 'annuel') ? 'Annuel' : 'Mensuel';
+            $returnUrl = rtrim(APP_URL, '/') . '/paiement-retour.php?ref=' . urlencode($reference);
+
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['last_payment_ref'] = $reference;
+                $_SESSION['last_payment_plan'] = $planCode;
+                $_SESSION['last_payment_period'] = $periodicite;
+            }
+
+            $checkoutRes = $gw->createCheckout([
+                'amount_cents'   => $amountCents,
+                'currency'       => $currency,
+                'description'    => "One Vision Community — {$planNom} ({$periodLabel})",
+                'customer_email' => (string)($utilisateur['email'] ?? ''),
+                'customer_name'  => $customerName,
+                'customer_phone' => (string)($utilisateur['phone'] ?? $utilisateur['telephone'] ?? ''),
+                'return_url'     => $returnUrl,
+                'reference'      => $reference,
+                'metadata'       => [
+                    'payment_id'  => $paymentId,
+                    'reference'   => $reference,
+                    'user_id'     => $userId,
+                    'plan_id'     => $planId,
+                    'plan_code'   => $planCode,
+                    'periodicite' => $periodicite,
+                    'is_sandbox'  => $isSandbox ? 1 : 0
+                ]
+            ]);
+
+            if (!$checkoutRes['success']) {
+                $db->prepare("UPDATE payments SET statut = 'echoue', updated_at = datetime('now') WHERE id = ?")->execute([$paymentId]);
+                return [
+                    'success' => false,
+                    'error'   => "SasPay : " . ($checkoutRes['error'] ?? "Impossible d'initialiser la session de paiement.")
+                ];
+            }
+
+            $sessionId = $checkoutRes['session_id'] ?? null;
+            $checkoutUrl = $checkoutRes['checkout_url'] ?? null;
+
+            $db->prepare("UPDATE payments SET session_id = ?, checkout_url = ?, updated_at = datetime('now') WHERE id = ?")
+               ->execute([$sessionId, $checkoutUrl, $paymentId]);
 
             return [
-                'success'     => true,
-                'mode'        => 'simulation',
-                'payment_id'  => $paymentId,
-                'reference'   => $reference,
-                'montant'     => $montant,
-                'devise'      => $devise,
-                'plan_id'     => $plan['id'],
-                'plan_code'   => $plan['code'],
-                'plan_nom'    => $plan['nom'],
-                'periodicite' => $periodicite,
-                'user_id'     => $userId
+                'success'       => true,
+                'mode'          => $gw->getProviderName(),
+                'is_sandbox'    => $isSandbox,
+                'payment_id'    => $paymentId,
+                'reference'     => $reference,
+                'session_id'    => $sessionId,
+                'checkout_url'  => $checkoutUrl,
+                'montant_cents' => $amountCents,
+                'montant'       => $amountDecimal,
+                'devise'        => $currency,
+                'plan_id'       => $planId,
+                'plan_code'     => $planCode,
+                'plan_nom'      => $planNom,
+                'periodicite'   => $periodicite,
+                'user_id'       => $userId
             ];
         } catch (Exception $e) {
             return [
                 'success' => false,
-                'error'   => "Impossible d'initialiser le paiement : " . $e->getMessage()
+                'error'   => "Erreur d'initialisation du paiement : " . $e->getMessage()
             ];
         }
     }
 
     /**
-     * Confirme un paiement et applique le nouvel abonnement et le rôle associé.
-     * OPÉRATION STRICTEMENT ATOMIQUE (TRANSACTION PDO).
-     * 
-     * Le rôle et l'abonnement ne changent QUE dans cette fonction.
+     * Confirme un paiement et active/prolonge l'abonnement de façon atomique.
+     *
+     * SÉCURITÉ : Si le paiement est via SasPay et que $verifiedByWebhook === false,
+     * la vérification serveur auprès de l'API SasPay est OBLIGATOIRE.
      */
-    public static function confirmerPaiement(string $reference, ?array $transactionData = null): array {
+    public static function confirmerPaiement(
+        string $reference,
+        ?array $webhookTransactionData = null,
+        bool $verifiedByWebhook = false,
+        ?PaymentGatewayInterface $gateway = null
+    ): array {
         $db = get_db();
 
-        // 1. Rechercher le paiement associé à la référence ou session_id
-        $stmtPay = $db->prepare("SELECT * FROM payments WHERE reference_externe = ? OR session_id = ?");
-        $stmtPay->execute([$reference, $reference]);
-        $payment = $stmtPay->fetch();
+        $stmtPay = $db->prepare("
+            SELECT * FROM payments
+            WHERE reference_externe = ? OR session_id = ? OR provider_payment_id = ?
+            ORDER BY id DESC LIMIT 1
+        ");
+        $stmtPay->execute([$reference, $reference, $reference]);
+        $payment = $stmtPay->fetch(PDO::FETCH_ASSOC);
 
         if (!$payment) {
-            return [
-                'success' => false,
-                'error'   => "Référence de transaction introuvable."
-            ];
+            return ['success' => false, 'status' => 'not_found', 'error' => "Référence de transaction introuvable."];
         }
 
-        // Si déjà confirmé (protection contre le double clic / double validation / webhook multiple)
+        // Idempotence : déjà confirmé
         if ($payment['statut'] === 'reussi' && !empty($payment['subscription_id'])) {
-            $stmtSub = $db->prepare("SELECT s.*, p.code as plan_code, p.nom as plan_nom FROM subscriptions s JOIN plans p ON s.plan_id = p.id WHERE s.id = ?");
+            $stmtSub = $db->prepare("
+                SELECT s.*, p.code AS plan_code, p.nom AS plan_nom
+                FROM subscriptions s
+                JOIN plans p ON s.plan_id = p.id
+                WHERE s.id = ?
+            ");
             $stmtSub->execute([$payment['subscription_id']]);
-            $sub = $stmtSub->fetch();
+            $sub = $stmtSub->fetch(PDO::FETCH_ASSOC);
             return [
                 'success'         => true,
                 'already_paid'    => true,
-                'subscription_id' => $payment['subscription_id'],
+                'status'          => 'reussi',
+                'subscription_id' => (int)$payment['subscription_id'],
+                'plan_code'       => $sub['plan_code'] ?? 'membre',
+                'plan_nom'        => $sub['plan_nom'] ?? 'Formule Membre',
+                'periodicite'     => $sub['periodicite'] ?? ($payment['periodicite'] ?: 'mensuel'),
                 'subscription'    => $sub
             ];
         }
 
-        // Si déjà marqué échoué ou annulé
-        if ($payment['statut'] === 'echoue') {
+        if ($payment['statut'] === 'rembourse') {
+            return ['success' => false, 'status' => 'rembourse', 'error' => "Cette transaction a été remboursée."];
+        }
+
+        if ($payment['statut'] === 'echoue' && !$verifiedByWebhook) {
             return [
                 'success' => false,
                 'failed'  => true,
                 'status'  => 'echoue',
-                'error'   => "Nous n'avons pas reçu le paiement. Le règlement a échoué ou a été refusé par l'opérateur."
+                'error'   => "Le règlement a échoué ou a été annulé."
             ];
         }
 
-        // Pour SasPay en l'absence de webhook direct, revérifier le statut auprès de l'API (uniquement si SasPay actif)
-        if ($payment['methode'] === 'saspay' && defined('SASPAY_ENABLED') && SASPAY_ENABLED && $payment['statut'] !== 'reussi' && $transactionData === null) {
-            $saspay = new SasPayClient();
-            $verified = false;
-            $failed = false;
-            $statusReason = '';
+        $currency = strtoupper((string)($payment['devise'] ?: 'EUR'));
+        $methodDetail = (string)($payment['payment_method_detail'] ?? '');
+        $providerPaymentId = $payment['provider_payment_id'] ?? null;
+        $feeCents = (int)($payment['frais_cents'] ?? 0);
+        $netCents = (int)($payment['net_cents'] ?? 0);
 
-            // Mode test / simulation si déclenché explicitement (ex: test en local ou suite de tests)
-            if (isset($_GET['test_status']) && in_array(strtolower($_GET['test_status']), ['success', 'failed'], true)) {
-                if (strtolower($_GET['test_status']) === 'success') {
-                    $verified = true;
-                } else {
-                    $failed = true;
-                    $statusReason = "Test de paiement échoué simulé avec succès.";
-                }
-            } elseif (!empty($payment['session_id'])) {
-                $statusRes = $saspay->getCheckoutSessionStatus($payment['session_id']);
-                if ($statusRes['success']) {
-                    $sessionStatus = strtoupper($statusRes['data']['status'] ?? '');
-                    $txnStatus = strtoupper($statusRes['data']['transaction_status'] ?? '');
+        // Vérification obligatoire côté serveur pour SasPay si non issu d'un webhook authentifié
+        if (($payment['provider'] === 'saspay' || $payment['methode'] === 'saspay') && !$verifiedByWebhook) {
+            $gw = $gateway ?? self::getGateway();
+            $check = $gw->verifyPayment((string)($payment['session_id'] ?: $payment['reference_externe']), $providerPaymentId, $currency);
 
-                    if (in_array($sessionStatus, ['SUCCESS', 'PAID', 'COMPLETED'], true) || in_array($txnStatus, ['SUCCESS', 'PAID'], true)) {
-                        $verified = true;
-                    } elseif (in_array($sessionStatus, ['FAILED', 'CANCELLED', 'EXPIRED', 'REJECTED'], true) || in_array($txnStatus, ['FAILED', 'CANCELLED'], true)) {
-                        $failed = true;
-                        $statusReason = ($sessionStatus === 'CANCELLED' || $txnStatus === 'CANCELLED')
-                            ? "La transaction a été annulée."
-                            : "Le règlement a été refusé ou a échoué auprès de l'opérateur SasPay.";
-                    }
-                }
-            }
-
-            if ($failed) {
-                // Marquer le paiement comme échoué en base de données
-                $stmtFail = $db->prepare("UPDATE payments SET statut = 'echoue' WHERE id = ?");
-                $stmtFail->execute([(int)$payment['id']]);
-
-                return [
-                    'success' => false,
-                    'failed'  => true,
-                    'status'  => 'echoue',
-                    'error'   => $statusReason ?: "Nous n'avons pas reçu le paiement. Le règlement a échoué auprès de SasPay."
-                ];
-            }
-
-            if (!$verified) {
+            if (!$check['success']) {
                 return [
                     'success' => false,
                     'pending' => true,
                     'status'  => 'en_attente',
-                    'error'   => "Nous n'avons pas encore reçu la confirmation de SasPay. Le règlement est en attente."
+                    'error'   => $check['error'] ?? "Vérification SasPay en attente."
                 ];
+            }
+
+            if ($check['status'] === 'echoue') {
+                $db->prepare("UPDATE payments SET statut = 'echoue', updated_at = datetime('now') WHERE id = ?")
+                   ->execute([(int)$payment['id']]);
+                return [
+                    'success' => false,
+                    'failed'  => true,
+                    'status'  => 'echoue',
+                    'error'   => "Le règlement n'a pas abouti auprès de SasPay."
+                ];
+            }
+
+            if ($check['status'] === 'rembourse') {
+                $db->prepare("UPDATE payments SET statut = 'rembourse', refunded_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")
+                   ->execute([(int)$payment['id']]);
+                return [
+                    'success' => false,
+                    'status'  => 'rembourse',
+                    'error'   => "Ce paiement a été remboursé."
+                ];
+            }
+
+            if ($check['status'] !== 'reussi') {
+                return [
+                    'success' => false,
+                    'pending' => true,
+                    'status'  => 'en_attente',
+                    'error'   => "En attente de confirmation définitive par SasPay."
+                ];
+            }
+
+            $providerPaymentId = $check['provider_payment_id'] ?: $providerPaymentId;
+            $methodDetail = $check['payment_method_detail'] ?: $methodDetail;
+            $feeCents = $check['frais_cents'] ?: $feeCents;
+            $netCents = $check['net_cents'] ?: $netCents;
+        } elseif ($verifiedByWebhook && is_array($webhookTransactionData)) {
+            $providerPaymentId = $webhookTransactionData['id'] ?? $webhookTransactionData['transaction_id'] ?? $providerPaymentId;
+            $rawMethod = (string)($webhookTransactionData['method'] ?? $webhookTransactionData['payment_method'] ?? $webhookTransactionData['network'] ?? '');
+            if ($rawMethod !== '') {
+                $methodDetail = SasPayGateway::classifyPaymentMethod($rawMethod);
+            }
+            if (isset($webhookTransactionData['fee'])) {
+                $feeCents = decimal_to_minor_units($webhookTransactionData['fee'], $currency);
+            }
+            if (isset($webhookTransactionData['net_amount'])) {
+                $netCents = decimal_to_minor_units($webhookTransactionData['net_amount'], $currency);
             }
         }
 
         $userId = (int)$payment['user_id'];
-
-        // 2. Récupérer l'utilisateur
         $stmtUser = $db->prepare("SELECT * FROM users WHERE id = ?");
         $stmtUser->execute([$userId]);
-        $user = $stmtUser->fetch();
+        $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
 
         if (!$user) {
             return ['success' => false, 'error' => "Utilisateur associé introuvable."];
         }
-
-        if (($user['statut'] ?? 'actif') === 'suspendu') {
-            return ['success' => false, 'error' => "Ce compte est actuellement suspendu."];
+        if (in_array(($user['statut'] ?? 'actif'), ['suspendu', 'banni'], true)) {
+            return ['success' => false, 'error' => "Ce compte est suspendu ou banni."];
         }
 
-        // 3. Déterminer le plan visé
-        // Si le plan n'est pas passé dans la référence, on retrouve le plan à partir du montant ou du contexte
-        $plans = $db->query("SELECT * FROM plans WHERE actif = 1 ORDER BY id ASC")->fetchAll();
+        // Déterminer le plan (Formule unique Membre par défaut) et la périodicité
         $targetPlan = null;
-        $targetPeriodicite = 'mensuel';
-
-        foreach ($plans as $p) {
-            if (abs((float)$p['prix_annuel'] - (float)$payment['montant']) < 0.01) {
-                $targetPlan = $p;
-                $targetPeriodicite = 'annuel';
-                break;
-            } elseif (abs((float)$p['prix_mensuel'] - (float)$payment['montant']) < 0.01) {
-                $targetPlan = $p;
-                $targetPeriodicite = 'mensuel';
-                break;
-            }
-        }
-
-        if (!$targetPlan) {
-            $targetPlan = $plans[0] ?? null;
+        if (!empty($payment['plan_id'])) {
+            $stPl = $db->prepare("SELECT * FROM plans WHERE id = ?");
+            $stPl->execute([(int)$payment['plan_id']]);
+            $targetPlan = $stPl->fetch(PDO::FETCH_ASSOC);
         }
         if (!$targetPlan) {
-            return ['success' => false, 'error' => "Aucune formule valide trouvée pour ce règlement."];
+            $targetPlan = $db->query("SELECT * FROM plans WHERE code = 'membre' LIMIT 1")->fetch(PDO::FETCH_ASSOC)
+                       ?: $db->query("SELECT * FROM plans WHERE actif = 1 ORDER BY id ASC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+        }
+        if (!$targetPlan) {
+            return ['success' => false, 'error' => "Formule d'abonnement introuvable."];
         }
 
-        // 4. Début de la TRANSACTION ATOMIQUE
+        $targetPeriodicite = in_array(($payment['periodicite'] ?? ''), ['annuel', 'mensuel'], true)
+            ? $payment['periodicite']
+            : 'mensuel';
+
+        $amountCents = (int)($payment['montant_cents'] ?? 0);
+        if ($amountCents <= 0) {
+            $amountCents = decimal_to_minor_units($payment['montant'] ?? 0, $currency);
+        }
+        if ($netCents <= 0) {
+            $netCents = max(0, $amountCents - $feeCents);
+        }
+        if ($methodDetail === '' || $methodDetail === 'SasPay (en attente)') {
+            $methodDetail = ($payment['methode'] === 'simulation') ? 'Sandbox simulation' : 'SasPay (Carte / Mobile Money)';
+        }
+
+        // TRANSACTION ATOMIQUE : activation ou prolongation de l'abonnement
         $db->beginTransaction();
-
         try {
-            // A. Annuler tout abonnement actif existant de cet utilisateur (un seul abonnement actif à la fois)
-            $stmtCancelOld = $db->prepare("
-                UPDATE subscriptions 
+            $nowUtc = gmdate('Y-m-d H:i:s');
+            $duration = ($targetPeriodicite === 'annuel') ? '+1 year' : '+1 month';
+
+            // Si un abonnement actif existe déjà avec une date_fin future, prolonger à partir de date_fin
+            $stmtCurSub = $db->prepare("SELECT * FROM subscriptions WHERE user_id = ? AND statut = 'actif' ORDER BY id DESC LIMIT 1");
+            $stmtCurSub->execute([$userId]);
+            $existingActive = $stmtCurSub->fetch(PDO::FETCH_ASSOC);
+
+            $baseStart = $nowUtc;
+            if ($existingActive && !empty($existingActive['date_fin']) && $existingActive['date_fin'] > $nowUtc) {
+                $baseStart = $existingActive['date_fin'];
+            }
+            $dateFin = gmdate('Y-m-d H:i:s', strtotime($duration, strtotime($baseStart)));
+
+            // Clôturer les anciens abonnements actifs pour maintenir l'unicité
+            $db->prepare("
+                UPDATE subscriptions
                 SET statut = 'annule', date_resiliation = datetime('now'), renouvellement_auto = 0, updated_at = datetime('now')
                 WHERE user_id = ? AND statut = 'actif'
-            ");
-            $stmtCancelOld->execute([$userId]);
+            ")->execute([$userId]);
 
-            // B. Calcul des dates de début et d'échéance (UTC)
-            $dateDebut = gmdate('Y-m-d H:i:s');
-            if ($targetPeriodicite === 'annuel') {
-                $dateFin = gmdate('Y-m-d H:i:s', strtotime('+1 year'));
-            } else {
-                $dateFin = gmdate('Y-m-d H:i:s', strtotime('+1 month'));
-            }
+            $amountDecimal = (float)cents_to_api_decimal($amountCents, $currency);
 
-            // C. Création du nouvel abonnement actif
             $stmtNewSub = $db->prepare("
                 INSERT INTO subscriptions (
-                    user_id, plan_id, periodicite, prix_paye, statut,
+                    user_id, plan_id, periodicite, prix_paye, prix_paye_cents, statut,
                     date_debut, date_fin, renouvellement_auto, reference_paiement, created_at, updated_at
-                ) VALUES (
-                    ?, ?, ?, ?, 'actif',
-                    ?, ?, 1, ?, datetime('now'), datetime('now')
-                )
+                ) VALUES (?, ?, ?, ?, ?, 'actif', ?, ?, 1, ?, datetime('now'), datetime('now'))
             ");
             $stmtNewSub->execute([
                 $userId,
-                $targetPlan['id'],
+                (int)$targetPlan['id'],
                 $targetPeriodicite,
-                $payment['montant'],
-                $dateDebut,
+                $amountDecimal,
+                $amountCents,
+                $nowUtc,
                 $dateFin,
-                $reference
+                $payment['reference_externe']
             ]);
-            $newSubId = $db->lastInsertId();
+            $newSubId = (int)$db->lastInsertId();
 
-            // D. Mettre à jour le paiement
-            $stmtUpdatePay = $db->prepare("
-                UPDATE payments 
-                SET statut = 'reussi', subscription_id = ?
+            // Mettre à jour le paiement
+            $db->prepare("
+                UPDATE payments
+                SET statut = 'reussi',
+                    subscription_id = ?,
+                    montant_cents = ?,
+                    frais_cents = ?,
+                    net_cents = ?,
+                    provider_payment_id = ?,
+                    payment_method_detail = ?,
+                    updated_at = datetime('now')
                 WHERE id = ?
-            ");
-            $stmtUpdatePay->execute([$newSubId, $payment['id']]);
+            ")->execute([
+                $newSubId,
+                $amountCents,
+                $feeCents,
+                $netCents,
+                $providerPaymentId,
+                $methodDetail,
+                (int)$payment['id']
+            ]);
 
-            // E. Mettre à jour le profil de l'utilisateur
-            // Les propriétaires et administrateurs délégués conservent leur rôle d'administration
+            // Mettre à jour l'utilisateur (les rôles admin/modérateur/animateur sont préservés)
             $currentRole = get_user_role($user);
-            $newRole = $currentRole;
+            $newRole = in_array($currentRole, ['proprietaire', 'admin_delegue', 'moderateur', 'animateur'], true)
+                ? $currentRole
+                : 'membre';
 
-            if (!in_array($currentRole, ['proprietaire', 'admin_delegue'], true)) {
-                $newRole = ($targetPlan['code'] === 'animateur') ? 'animateur' : 'membre';
-            }
-
-            $stmtUpdateUser = $db->prepare("
-                UPDATE users 
+            $db->prepare("
+                UPDATE users
                 SET role = ?,
+                    statut = 'actif',
                     subscription_status = 'active',
                     subscription_plan = ?,
                     subscription_started_at = ?,
                     subscription_expires_at = ?,
                     auto_renew = 1
                 WHERE id = ?
-            ");
-            $stmtUpdateUser->execute([
-                $newRole,
-                $targetPlan['code'],
-                $dateDebut,
-                $dateFin,
-                $userId
-            ]);
+            ")->execute([$newRole, $targetPlan['code'], $nowUtc, $dateFin, $userId]);
 
-            // F. Si l'utilisateur est devenu Animateur, débloquer ses lives passés en brouillon
-            if ($newRole === 'animateur' || $targetPlan['code'] === 'animateur') {
-                $stmtUnlockLives = $db->prepare("
-                    UPDATE lives 
-                    SET status = 'publie'
-                    WHERE user_id = ? AND status = 'brouillon'
-                ");
-                $stmtUnlockLives->execute([$userId]);
-            }
-
-            // G. Synchroniser la session courante si c'est l'utilisateur connecté
             if (isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] === $userId) {
                 $_SESSION['user_role'] = $newRole;
             }
@@ -414,35 +448,81 @@ class PaymentService {
 
             return [
                 'success'         => true,
+                'status'          => 'reussi',
                 'subscription_id' => $newSubId,
                 'plan_code'       => $targetPlan['code'],
                 'plan_nom'        => $targetPlan['nom'],
                 'new_role'        => $newRole,
-                'nouveau_role'    => $newRole,
                 'periodicite'     => $targetPeriodicite,
-                'date_fin'        => $dateFin
+                'date_fin'        => $dateFin,
+                'montant_cents'   => $amountCents
             ];
         } catch (Exception $e) {
-            $db->rollBack();
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             return [
                 'success' => false,
-                'error'   => "Échec de l'activation atomique de l'abonnement : " . $e->getMessage()
+                'error'   => "Erreur lors de l'activation atomique de l'abonnement : " . $e->getMessage()
             ];
         }
     }
+
+    /**
+     * Tâche de rattrapage / resynchronisation à la demande auprès de SasPay pour les paiements en attente.
+     */
+    public static function resyncPendingPayments(?int $specificPaymentId = null, ?PaymentGatewayInterface $gateway = null): array {
+        $db = get_db();
+        $gw = $gateway ?? self::getGateway();
+
+        if ($specificPaymentId !== null) {
+            $stmt = $db->prepare("SELECT * FROM payments WHERE id = ?");
+            $stmt->execute([$specificPaymentId]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $rows = $db->query("
+                SELECT * FROM payments
+                WHERE statut = 'en_attente' AND provider = 'saspay'
+                ORDER BY id DESC LIMIT 100
+            ")->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        $stats = [
+            'checked'   => 0,
+            'confirmed' => 0,
+            'failed'    => 0,
+            'pending'   => 0,
+            'errors'    => []
+        ];
+
+        foreach ($rows as $pay) {
+            $stats['checked']++;
+            $ref = (string)($pay['reference_externe'] ?: $pay['session_id']);
+            if ($ref === '') {
+                continue;
+            }
+            $res = self::confirmerPaiement($ref, null, false, $gw);
+            if (!empty($res['success'])) {
+                $stats['confirmed']++;
+            } elseif (!empty($res['failed'])) {
+                $stats['failed']++;
+            } elseif (!empty($res['pending'])) {
+                $stats['pending']++;
+            } else {
+                $stats['errors'][] = "Paiement #{$pay['id']}: " . ($res['error'] ?? 'Erreur inconnue');
+            }
+        }
+
+        return $stats;
+    }
 }
 
-/**
- * Fonctions globales prévues par la spécification :
- * creerPaiement(utilisateur, plan, periodicite)
- * confirmerPaiement(reference)
- */
 function creerPaiement($utilisateur, $plan, string $periodicite): array {
     if (is_string($plan)) {
         $db = get_db();
         $stmt = $db->prepare("SELECT * FROM plans WHERE code = ?");
         $stmt->execute([$plan]);
-        $plan = $stmt->fetch();
+        $plan = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$plan) {
             return ['success' => false, 'error' => "Formule demandée introuvable."];
         }
@@ -450,8 +530,6 @@ function creerPaiement($utilisateur, $plan, string $periodicite): array {
     return PaymentService::creerPaiement($utilisateur, $plan, $periodicite);
 }
 
-function confirmerPaiement(string $reference, ?array $transactionData = null): array {
-    return PaymentService::confirmerPaiement($reference, $transactionData);
+function confirmerPaiement(string $reference, ?array $transactionData = null, bool $verifiedByWebhook = false): array {
+    return PaymentService::confirmerPaiement($reference, $transactionData, $verifiedByWebhook);
 }
-
-

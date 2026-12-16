@@ -17,6 +17,32 @@ $db = get_db();
 $currentUser = current_user();
 $userSub = check_user_subscription((int)$currentUser['id']);
 
+// Notifications réelles de l'utilisateur (zéro notification fictive)
+$userNotifs = [];
+$unreadNotifCount = 0;
+try {
+    $stNotif = $db->prepare("SELECT * FROM user_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 15");
+    $stNotif->execute([(int)$currentUser['id']]);
+    $userNotifs = $stNotif->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($userNotifs as $nf) {
+        if (empty($nf['is_read'])) $unreadNotifCount++;
+    }
+} catch (Exception $e) {}
+
+// Membres réels de la communauté pour l'annuaire (zéro profil fictif)
+$directoryMembers = [];
+try {
+    $stDir = $db->prepare("
+        SELECT id, full_name, job_title, bio, avatar, role
+        FROM users
+        WHERE id != ? AND COALESCE(statut, 'actif') = 'actif'
+        ORDER BY created_at DESC
+        LIMIT 60
+    ");
+    $stDir->execute([(int)$currentUser['id']]);
+    $directoryMembers = $stDir->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {}
+
 // En-têtes de sécurité HTTP
 if (!headers_sent()) {
     header('X-Content-Type-Options: nosniff');
@@ -808,35 +834,34 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
-          <span class="badge-dot-alert"></span>
+          <?php if ($unreadNotifCount > 0): ?>
+            <span class="badge-dot-alert"></span>
+          <?php endif; ?>
         </button>
 
         <div class="dash-dropdown-panel" id="notifDropdownPanel" style="display:none;">
           <div class="dropdown-header">
-            <span class="dropdown-header-title">Notifications en direct</span>
-            <button type="button" class="mark-read-btn" id="markAllReadBtn">Tout marquer comme lu</button>
+            <span class="dropdown-header-title">Notifications</span>
+            <?php if ($unreadNotifCount > 0): ?>
+              <button type="button" class="mark-read-btn" id="markAllReadBtn">Tout marquer comme lu</button>
+            <?php endif; ?>
           </div>
           <div class="dropdown-list" id="notifDropdownList">
-            <div class="dropdown-item unread" data-target-tab="tab-salons" style="cursor:pointer;" title="Voir le salon">
-              <span class="dropdown-dot"></span>
-              <div class="dropdown-item-content">
-                <p class="dropdown-item-title">💬 <strong>Cyril D.</strong> a réagi à votre intervention dans le salon Général</p>
-                <span class="dropdown-item-time">Il y a 10 minutes</span>
+            <?php if (empty($userNotifs)): ?>
+              <div style="padding:1.25rem 0.75rem; text-align:center; color:#64748b; font-size:0.82rem;">
+                Aucune notification pour le moment.
               </div>
-            </div>
-            <div class="dropdown-item unread" data-target-tab="tab-reseau" style="cursor:pointer;" title="Voir le profil">
-              <span class="dropdown-dot"></span>
-              <div class="dropdown-item-content">
-                <p class="dropdown-item-title">👋 <strong>Aurore M.</strong> vous a envoyé une demande de mise en relation</p>
-                <span class="dropdown-item-time">Il y a 45 minutes</span>
-              </div>
-            </div>
-            <div class="dropdown-item" data-target-tab="tab-ressources" style="cursor:pointer;" title="Accéder aux ressources">
-              <div class="dropdown-item-content">
-                <p class="dropdown-item-title">📥 <strong>Nouveau modèle ajouté</strong> : Contrat de Prestation Freelance 2026 (.DOCX et .PDF)</p>
-                <span class="dropdown-item-time">Hier à 18h30</span>
-              </div>
-            </div>
+            <?php else: ?>
+              <?php foreach ($userNotifs as $nf): ?>
+                <div class="dropdown-item <?= empty($nf['is_read']) ? 'unread' : '' ?>">
+                  <?php if (empty($nf['is_read'])): ?><span class="dropdown-dot"></span><?php endif; ?>
+                  <div class="dropdown-item-content">
+                    <p class="dropdown-item-title"><strong><?= htmlspecialchars($nf['title']) ?></strong> — <?= htmlspecialchars(mb_strimwidth($nf['message'], 0, 110, '…')) ?></p>
+                    <span class="dropdown-item-time"><?= date('d/m/Y H:i', strtotime($nf['created_at'])) ?></span>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
           </div>
         </div>
       </div>
@@ -844,7 +869,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
       <!-- Profil Utilisateur et Menu Déroulant (au bout à droite) -->
       <div class="dash-user-dropdown-wrapper">
         <button type="button" class="dash-user-pill" id="dashUserDropdownTrigger" aria-expanded="false" title="Mon Compte">
-          <img src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="Photo profil" class="dash-user-avatar" id="dashAvatar">
+          <img loading="lazy" decoding="async" src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="Photo profil" class="dash-user-avatar" id="dashAvatar">
           <div class="dash-user-meta">
             <span class="dash-user-name" id="dashUserName"><?= htmlspecialchars($currentUser['full_name']) ?></span>
           </div>
@@ -856,7 +881,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
         <!-- Menu déroulant du profil -->
         <div class="dash-user-dropdown-menu" id="dashUserDropdownMenu" style="display:none;">
           <div class="user-dropdown-header" style="display: flex; gap: 0.7rem; align-items: center;">
-            <img src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="Photo de profil" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #2563eb; flex-shrink: 0;" onerror="this.src='./img/avatar-maxime.jpg'">
+            <img loading="lazy" decoding="async" src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="Photo de profil" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #2563eb; flex-shrink: 0;" onerror="this.src='./img/avatar-maxime.jpg'">
             <div>
               <strong id="dropdownUserTitle" style="display: block; font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 2px;"><?= htmlspecialchars($currentUser['full_name']) ?></strong>
               <span class="badge-role-admin" style="display: inline-block; margin-bottom: 3px;"><?= $isOwnerUser ? '👑 Propriétaire' : ($isAdminDelegue ? '🛡️ Admin Délégué' : ($isAnimateur ? '🌟 Animateur One Vision' : '💼 Membre One Vision')) ?></span>
@@ -1050,7 +1075,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
           <!-- Lecteur Vidéo Principal avec Contrôles et Égaliseur Animé -->
           <div class="dash-player-wrapper">
             <div class="dash-video-screen" id="liveScreenBox">
-              <img src="./img/feature-lives.jpg" alt="Diffusion Mastermind en direct" class="dash-video-poster" id="liveVideoPoster">
+              <img loading="lazy" decoding="async" src="./img/feature-lives.jpg" alt="Diffusion Mastermind en direct" class="dash-video-poster" id="liveVideoPoster">
               
               <!-- Bouton Play interactif central -->
               <button type="button" class="live-play-pulse-btn" id="livePlayBtn" aria-label="Lancer le Live Stream">
@@ -1098,7 +1123,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                 <div class="dash-user-cam-box" id="liveUserCamBox" style="display:none;">
                   <video id="userCamVideo" autoplay playsinline muted></video>
                   <div class="user-cam-fallback" id="userCamFallback" style="display:none;">
-                    <img src="./img/avatar-maxime.jpg" alt="Katahana Désiré" class="user-cam-avatar" id="userCamAvatarImg">
+                    <img loading="lazy" decoding="async" src="./img/avatar-maxime.jpg" alt="Katahana Désiré" class="user-cam-avatar" id="userCamAvatarImg">
                     <div class="user-cam-waves">
                       <span></span><span></span><span></span>
                     </div>
@@ -1112,7 +1137,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                 
                 <div class="overlay-bottom-bar">
                   <div class="speaker-tag" id="mainSpeakerTag">
-                    <img src="./img/avatar-cyril.jpg" alt="Cyril D." class="speaker-avatar">
+                    <img loading="lazy" decoding="async" src="./img/avatar-cyril.jpg" alt="Cyril D." class="speaker-avatar">
                     <div>
                       <div class="speaker-name">Cyril D. (Intervenant) <span class="speaker-live-pill">Direct</span></div>
                       <div class="speaker-role">Coach Business et Mentor Vente • One Vision</div>
@@ -1157,7 +1182,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
 
                 <div class="participant-item host-item" title="Cyril D. (Animateur)">
                   <div class="participant-avatar-wrap">
-                    <img src="./img/avatar-cyril.jpg" alt="Cyril D.">
+                    <img loading="lazy" decoding="async" src="./img/avatar-cyril.jpg" alt="Cyril D.">
                     <span class="participant-status-dot is-speaking"></span>
                   </div>
                   <span class="participant-name">Cyril D. (Host)</span>
@@ -1166,7 +1191,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
 
                 <div class="participant-item self-item" id="participantSelfItem" title="Katahana Désiré (Vous)">
                   <div class="participant-avatar-wrap">
-                    <img src="./img/avatar-maxime.jpg" alt="Katahana Désiré" id="participantSelfAvatar">
+                    <img loading="lazy" decoding="async" src="./img/avatar-maxime.jpg" alt="Katahana Désiré" id="participantSelfAvatar">
                     <span class="participant-status-dot" id="participantSelfStatusDot"></span>
                   </div>
                   <span class="participant-name">Katahana (Vous)</span>
@@ -1178,10 +1203,10 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
               <!-- Bouton Pop-up avec pile d'avatars et flèche pour ouvrir la liste complète -->
               <button type="button" class="btn-participants-popup" id="btnOpenParticipantsList" title="Ouvrir la liste complète des participants">
                 <div class="participants-avatar-stack">
-                  <img src="./img/avatar-sarah.jpg" alt="Sarah">
-                  <img src="./img/avatar-florian.jpg" alt="Florian">
-                  <img src="./img/avatar-aurore.jpg" alt="Aurore">
-                  <img src="./img/avatar-marc.jpg" alt="Marc">
+                  <img loading="lazy" decoding="async" src="./img/avatar-sarah.jpg" alt="Sarah">
+                  <img loading="lazy" decoding="async" src="./img/avatar-florian.jpg" alt="Florian">
+                  <img loading="lazy" decoding="async" src="./img/avatar-aurore.jpg" alt="Aurore">
+                  <img loading="lazy" decoding="async" src="./img/avatar-marc.jpg" alt="Marc">
                 </div>
                 <span class="participants-popup-text"><strong id="participantsTotalCount">142 connectés</strong> • Voir la liste</span>
                 <svg class="chevron-pop" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -1248,7 +1273,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
 
             <div class="dash-chat-messages" id="liveChatMessages">
               <div class="chat-msg">
-                <img src="./img/avatar-aurore.jpg" alt="Aurore" class="msg-avatar">
+                <img loading="lazy" decoding="async" src="./img/avatar-aurore.jpg" alt="Aurore" class="msg-avatar">
                 <div class="msg-body">
                   <div class="msg-author">Aurore M. <span class="msg-time">19:14</span></div>
                   <div class="msg-text">Totalement d'accord avec Cyril sur l'importance de simplifier la page de capture !</div>
@@ -1262,7 +1287,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
               </div>
 
               <div class="chat-msg">
-                <img src="./img/avatar-florian.jpg" alt="Florian" class="msg-avatar">
+                <img loading="lazy" decoding="async" src="./img/avatar-florian.jpg" alt="Florian" class="msg-avatar">
                 <div class="msg-body">
                   <div class="msg-author">Florian L. <span class="msg-time">19:16</span></div>
                   <div class="msg-text">Est-ce que tu recommandes de proposer une offre d'entrée à 9€ avant un forfait coaching ?</div>
@@ -1276,7 +1301,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
               </div>
 
               <div class="chat-msg msg-highlight">
-                <img src="./img/avatar-cyril.jpg" alt="Cyril" class="msg-avatar">
+                <img loading="lazy" decoding="async" src="./img/avatar-cyril.jpg" alt="Cyril" class="msg-avatar">
                 <div class="msg-body">
                   <div class="msg-author">Cyril D. (Host) <span class="msg-time">19:18</span></div>
                   <div class="msg-text">@Florian Absolument, c'est ce qu'on va détailler dans 5 minutes avec le partage d'écran !</div>
@@ -1290,7 +1315,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
               </div>
 
               <div class="chat-msg">
-                <img src="./img/avatar-sarah.jpg" alt="Sarah" class="msg-avatar">
+                <img loading="lazy" decoding="async" src="./img/avatar-sarah.jpg" alt="Sarah" class="msg-avatar">
                 <div class="msg-body">
                   <div class="msg-author">Sarah B. <span class="msg-time">19:21</span></div>
                   <div class="msg-text">La trame de contrat freelance partagée la semaine dernière m'a sauvé un closing de 3 200€ 🙌</div>
@@ -1359,7 +1384,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                 <div class="event-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-top:0.75rem;">
                   <!-- Profil et visage réel de l'Animateur -->
                   <div class="event-host-profile" style="display:flex; align-items:center; gap:0.65rem;">
-                    <img src="<?= htmlspecialchars($authorAvatar) ?>" alt="<?= htmlspecialchars($live['author_name']) ?>" style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:2px solid #e2e8f0; box-shadow:0 2px 5px rgba(0,0,0,0.08);" onerror="this.src='./img/avatar-maxime.jpg'">
+                    <img loading="lazy" decoding="async" src="<?= htmlspecialchars($authorAvatar) ?>" alt="<?= htmlspecialchars($live['author_name']) ?>" style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:2px solid #e2e8f0; box-shadow:0 2px 5px rgba(0,0,0,0.08);" onerror="this.src='./img/avatar-maxime.jpg'">
                     <div>
                       <div style="font-size:0.88rem; font-weight:700; color:#0f172a; line-height:1.2;"><?= htmlspecialchars($live['author_name']) ?></div>
                       <div style="font-size:0.75rem; color:#64748b;"><?= htmlspecialchars($live['author_role'] ?? 'Animateur One Vision') ?></div>
@@ -1417,7 +1442,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                  data-replay-thumb="./img/feature-replays.jpg"
                  data-replay-desc="Dans ce Mastermind complet, Cyril D. décortique la psychologie de la valeur perçue, la structure d'une proposition commerciale irréprochable et la méthode exacte pour fixer un prix supérieur à 2 000€ sans trembler au moment de l'annonce.">
               <div class="replay-thumb">
-                <img src="./img/feature-replays.jpg" alt="Replay Tarification">
+                <img loading="lazy" decoding="async" src="./img/feature-replays.jpg" alt="Replay Tarification">
                 <span class="replay-duration">1h 18min</span>
                 <div class="replay-play-icon">▶</div>
               </div>
@@ -1438,7 +1463,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                  data-replay-thumb="./img/feature-network.jpg"
                  data-replay-desc="Sarah B. partage son système en 5 étapes pour convertir des prises de contact directes en mandats payants. Découvrez comment transformer une conversation informelle en client signé sans dépenser 1€ en acquisition payante.">
               <div class="replay-thumb">
-                <img src="./img/feature-network.jpg" alt="Replay Réseau">
+                <img loading="lazy" decoding="async" src="./img/feature-network.jpg" alt="Replay Réseau">
                 <span class="replay-duration">54min</span>
                 <div class="replay-play-icon">▶</div>
               </div>
@@ -1459,7 +1484,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                  data-replay-thumb="./img/feature-projects.jpg"
                  data-replay-desc="Atelier pratique et démonstration en direct : automatisation de la facturation, synchronisation Notion / Stripe, relances devis automatiques et gestion de projet sans stress.">
               <div class="replay-thumb">
-                <img src="./img/feature-projects.jpg" alt="Replay Productivité">
+                <img loading="lazy" decoding="async" src="./img/feature-projects.jpg" alt="Replay Productivité">
                 <span class="replay-duration">1h 05min</span>
                 <div class="replay-play-icon">▶</div>
               </div>
@@ -1531,7 +1556,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
               
               <!-- Profil et visage réel de l'Animateur -->
               <div class="calendar-host-row" style="display:flex; align-items:center; gap:0.65rem; margin:0.6rem 0 0.85rem 0;">
-                <img src="<?= htmlspecialchars($authorAvatar) ?>" alt="<?= htmlspecialchars($live['author_name']) ?>" style="width:36px; height:36px; border-radius:50%; object-fit:cover; border:2px solid #e2e8f0; box-shadow:0 2px 4px rgba(0,0,0,0.06);" onerror="this.src='./img/avatar-maxime.jpg'">
+                <img loading="lazy" decoding="async" src="<?= htmlspecialchars($authorAvatar) ?>" alt="<?= htmlspecialchars($live['author_name']) ?>" style="width:36px; height:36px; border-radius:50%; object-fit:cover; border:2px solid #e2e8f0; box-shadow:0 2px 4px rgba(0,0,0,0.06);" onerror="this.src='./img/avatar-maxime.jpg'">
                 <div>
                   <strong style="font-size:0.86rem; color:#0f172a;"><?= htmlspecialchars($live['author_name']) ?></strong>
                   <span style="font-size:0.75rem; color:#64748b; margin-left:0.35rem;">(<?= htmlspecialchars($live['author_role'] ?? 'Animateur One Vision') ?>)</span>
@@ -1615,7 +1640,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
             <!-- Compositeur de message intégré en bas du salon actif -->
             <div class="salon-composer-box">
               <form id="inlineSalonPostForm" class="salon-inline-form">
-                <img src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="<?= htmlspecialchars($currentUser['full_name']) ?>" class="composer-avatar" id="salonComposerAvatar" data-user-name="<?= htmlspecialchars($currentUser['full_name']) ?>" data-user-role="<?= htmlspecialchars($currentUser['job_title'] ?: 'Membre') ?>">
+                <img loading="lazy" decoding="async" src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="<?= htmlspecialchars($currentUser['full_name']) ?>" class="composer-avatar" id="salonComposerAvatar" data-user-name="<?= htmlspecialchars($currentUser['full_name']) ?>" data-user-role="<?= htmlspecialchars($currentUser['job_title'] ?: 'Membre') ?>">
                 <div class="composer-input-wrap">
                   <!-- Aperçu d'un message cité / repris en référence -->
                   <div id="salonQuotePreviewBox" class="salon-quote-composer-bar" style="display:none;">
@@ -1628,7 +1653,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                   <!-- Aperçu de l'image jointe -->
                   <div id="salonImageAttachmentPreview" class="attachment-preview-box" style="display:none;">
                     <div class="attachment-thumb-wrap">
-                      <img id="attachedImageElement" src="" alt="Aperçu image jointe">
+                      <img loading="lazy" decoding="async" id="attachedImageElement" src="" alt="Aperçu image jointe">
                       <button type="button" class="btn-remove-attachment" id="btnRemoveAttachedImage" title="Supprimer l'image">&times;</button>
                     </div>
                     <span class="attachment-label" id="attachmentLabel">Image prête à être partagée</span>
@@ -1843,89 +1868,30 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
         </div>
 
         <div class="members-directory-grid">
-          <!-- Membre 1 : Aurore M. -->
-          <div class="member-profile-card" data-member-id="aurore">
-            <div class="member-card-header">
-              <div class="member-card-avatar-wrap">
-                <img src="./img/avatar-aurore.jpg" alt="Aurore M." class="member-card-avatar">
-                <span class="member-status-online" title="En ligne"></span>
+          <?php if (empty($directoryMembers)): ?>
+            <div style="grid-column:1 / -1; text-align:center; padding:2.5rem 1.25rem; background:#ffffff; border:1px dashed #cbd5e1; border-radius:14px; color:#64748b;">
+              <strong style="display:block; color:#0f172a; margin-bottom:0.3rem; font-size:0.98rem;">Aucun autre membre inscrit pour le moment</strong>
+              <span style="font-size:0.85rem;">L'annuaire s'enrichira automatiquement au fur et à mesure des nouvelles adhésions.</span>
+            </div>
+          <?php else: ?>
+            <?php foreach ($directoryMembers as $dm): ?>
+              <div class="member-profile-card" data-member-id="user-<?= (int)$dm['id'] ?>">
+                <div class="member-card-header">
+                  <div class="member-card-avatar-wrap">
+                    <img loading="lazy" decoding="async" src="<?= htmlspecialchars($dm['avatar'] ?: './img/avatar-maxime.jpg') ?>" alt="<?= htmlspecialchars($dm['full_name']) ?>" class="member-card-avatar">
+                  </div>
+                </div>
+                <h3 class="member-card-name"><?= htmlspecialchars($dm['full_name']) ?></h3>
+                <span class="member-card-role"><?= htmlspecialchars($dm['job_title'] ?: 'Membre One Vision') ?></span>
+                <p class="member-card-bio"><?= htmlspecialchars($dm['bio'] ?: 'Membre de la communauté One Vision.') ?></p>
+                <div class="member-card-actions-group">
+                  <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="<?= htmlspecialchars($dm['full_name']) ?>" data-member-role="<?= htmlspecialchars($dm['job_title'] ?: 'Membre One Vision') ?>" data-member-avatar="<?= htmlspecialchars($dm['avatar'] ?: './img/avatar-maxime.jpg') ?>">
+                    ✉️ Message
+                  </button>
+                </div>
               </div>
-            </div>
-            <h3 class="member-card-name">Aurore M.</h3>
-            <span class="member-card-role">Fondatrice Studio Créatif et DA</span>
-            <p class="member-card-bio">Spécialiste en identité visuelle premium et branding haut de gamme pour consultants et créateurs.</p>
-            <div class="member-card-actions-group">
-              <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="aurore">
-                👤 Voir le profil
-              </button>
-              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Aurore M." data-member-role="Fondatrice Studio Créatif" data-member-avatar="./img/avatar-aurore.jpg">
-                ✉️ Message
-              </button>
-            </div>
-          </div>
-
-          <!-- Membre 2 : Cyril D. -->
-          <div class="member-profile-card" data-member-id="cyril">
-            <div class="member-card-header">
-              <div class="member-card-avatar-wrap">
-                <img src="./img/avatar-cyril.jpg" alt="Cyril D." class="member-card-avatar">
-                <span class="member-status-online" title="En direct"></span>
-              </div>
-            </div>
-            <h3 class="member-card-name">Cyril D.</h3>
-            <span class="member-card-role">Coach Business et Mentor High-Ticket</span>
-            <p class="member-card-bio">Aide les indépendants à packager leurs offres à haute valeur ajoutée (2 000€+) et closer sans pression.</p>
-            <div class="member-card-actions-group">
-              <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="cyril">
-                👤 Voir le profil
-              </button>
-              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Cyril D." data-member-role="Coach Business et Mentor" data-member-avatar="./img/avatar-cyril.jpg">
-                ✉️ Message
-              </button>
-            </div>
-          </div>
-
-          <!-- Membre 3 : Florian L. -->
-          <div class="member-profile-card" data-member-id="florian">
-            <div class="member-card-header">
-              <div class="member-card-avatar-wrap">
-                <img src="./img/avatar-florian.jpg" alt="Florian L." class="member-card-avatar">
-                <span class="member-status-online" title="En ligne"></span>
-              </div>
-            </div>
-            <h3 class="member-card-name">Florian L.</h3>
-            <span class="member-card-role">Stratégie B2B et Prospection</span>
-            <p class="member-card-bio">Accompagnement sur les tunnels de vente, la génération de rendez-vous et la conversion LinkedIn.</p>
-            <div class="member-card-actions-group">
-              <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="florian">
-                👤 Voir le profil
-              </button>
-              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Florian L." data-member-role="Stratégie B2B et Prospection" data-member-avatar="./img/avatar-florian.jpg">
-                ✉️ Message
-              </button>
-            </div>
-          </div>
-
-          <!-- Membre 4 : Sarah B. -->
-          <div class="member-profile-card" data-member-id="sarah">
-            <div class="member-card-header">
-              <div class="member-card-avatar-wrap">
-                <img src="./img/avatar-sarah.jpg" alt="Sarah B." class="member-card-avatar">
-                <span class="member-status-online" title="En ligne"></span>
-              </div>
-            </div>
-            <h3 class="member-card-name">Sarah B.</h3>
-            <span class="member-card-role">Copywriter et Formatrice</span>
-            <p class="member-card-bio">Création de pages de vente persuasives, de lancements par emails et de newsletters engageantes.</p>
-            <div class="member-card-actions-group">
-              <button type="button" class="btn btn-secondary btn-sm btn-view-profile" data-member-id="sarah">
-                👤 Voir le profil
-              </button>
-              <button type="button" class="btn btn-primary btn-sm btn-send-dm" data-member-name="Sarah B." data-member-role="Copywriter et Formatrice" data-member-avatar="./img/avatar-sarah.jpg">
-                ✉️ Message
-              </button>
-            </div>
-          </div>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
       </section>
 
@@ -2255,7 +2221,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
             
             <div class="settings-avatar-flex">
               <div class="settings-avatar-preview-box">
-                <img src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="Aperçu Photo" id="settingsAvatarPreview" class="settings-avatar-large">
+                <img loading="lazy" decoding="async" src="<?= htmlspecialchars($currentUser['avatar'] ?? './img/avatar-maxime.jpg') ?>" alt="Aperçu Photo" id="settingsAvatarPreview" class="settings-avatar-large">
                 <span class="badge-role-avatar" style="display:inline-flex; align-items:center; gap:0.35rem;">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M2 4l3 12h14l3-12-5 7-5-7-5 7-5-7z"></path>
@@ -2283,11 +2249,11 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
                 <div class="quick-avatars-row">
                   <span class="quick-avatars-label">Ou choisir un modèle :</span>
                   <div class="quick-avatars-list">
-                    <img src="./img/avatar-maxime.jpg" alt="Preset 1" class="quick-avatar-item active" data-src="./img/avatar-maxime.jpg">
-                    <img src="./img/avatar-florian.jpg" alt="Preset 2" class="quick-avatar-item" data-src="./img/avatar-florian.jpg">
-                    <img src="./img/avatar-cyril.jpg" alt="Preset 3" class="quick-avatar-item" data-src="./img/avatar-cyril.jpg">
-                    <img src="./img/avatar-aurore.jpg" alt="Preset 4" class="quick-avatar-item" data-src="./img/avatar-aurore.jpg">
-                    <img src="./img/avatar-sarah.jpg" alt="Preset 5" class="quick-avatar-item" data-src="./img/avatar-sarah.jpg">
+                    <img loading="lazy" decoding="async" src="./img/avatar-maxime.jpg" alt="Preset 1" class="quick-avatar-item active" data-src="./img/avatar-maxime.jpg">
+                    <img loading="lazy" decoding="async" src="./img/avatar-florian.jpg" alt="Preset 2" class="quick-avatar-item" data-src="./img/avatar-florian.jpg">
+                    <img loading="lazy" decoding="async" src="./img/avatar-cyril.jpg" alt="Preset 3" class="quick-avatar-item" data-src="./img/avatar-cyril.jpg">
+                    <img loading="lazy" decoding="async" src="./img/avatar-aurore.jpg" alt="Preset 4" class="quick-avatar-item" data-src="./img/avatar-aurore.jpg">
+                    <img loading="lazy" decoding="async" src="./img/avatar-sarah.jpg" alt="Preset 5" class="quick-avatar-item" data-src="./img/avatar-sarah.jpg">
                   </div>
                 </div>
               </div>
@@ -2577,7 +2543,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
           <!-- Header avec Avatar, Nom, Rôle, Badges et Actions -->
           <div class="member-page-header">
             <div class="member-page-avatar-wrap">
-              <img src="./img/avatar-aurore.jpg" alt="Photo membre" class="member-page-avatar" id="memberPageAvatar">
+              <img loading="lazy" decoding="async" src="./img/avatar-aurore.jpg" alt="Photo membre" class="member-page-avatar" id="memberPageAvatar">
               <span class="member-status-online member-status-online-lg" title="En ligne"></span>
             </div>
             <div class="member-page-header-info">
@@ -2893,7 +2859,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
 
           <div id="formationPreviewBox" class="formation-preview-box" style="display:none;">
             <div class="formation-preview-thumb-wrap">
-              <img id="formationPreviewImg" src="" alt="Aperçu miniature YouTube">
+              <img loading="lazy" decoding="async" id="formationPreviewImg" src="" alt="Aperçu miniature YouTube">
               <div class="formation-play-overlay">
                 <div class="formation-play-btn">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
@@ -2971,7 +2937,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
             <input type="file" id="resourceImageInput" class="form-input" accept="image/jpeg,image/png,image/webp,image/gif" style="padding:0.45rem;" required>
             <div id="resourceImageHint" class="resource-upload-hint">Obligatoire : JPG, PNG, WEBP ou GIF — <strong>2 Mo maximum</strong>.</div>
             <div id="resourceImagePreviewWrap" class="resource-image-preview-wrap" style="display:none;">
-              <img id="resourceImagePreview" src="" alt="Aperçu de l'image représentative">
+              <img loading="lazy" decoding="async" id="resourceImagePreview" src="" alt="Aperçu de l'image représentative">
             </div>
           </div>
 
@@ -3053,7 +3019,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
     <div class="dash-modal-dialog dash-modal-dialog-md">
       <div class="dash-modal-header">
         <div class="dm-recipient-box">
-          <img src="./img/avatar-aurore.jpg" id="dmRecipientAvatar" alt="" class="dm-recipient-avatar">
+          <img loading="lazy" decoding="async" src="./img/avatar-aurore.jpg" id="dmRecipientAvatar" alt="" class="dm-recipient-avatar">
           <div>
             <h3 class="dash-modal-title" id="dmRecipientName" style="margin:0;font-size:1.1rem;">Message privé avec Aurore M.</h3>
             <span class="dm-recipient-role" id="dmRecipientRole">Fondatrice Studio Créatif • En ligne</span>
@@ -3100,7 +3066,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
       <div class="replay-player-modal-body">
         <!-- Conteneur Vidéo HD Interactif -->
         <div class="replay-video-screen-container" id="replayVideoScreen">
-          <img src="./img/feature-replays.jpg" alt="Poster replay" class="replay-video-poster" id="replayVideoPoster">
+          <img loading="lazy" decoding="async" src="./img/feature-replays.jpg" alt="Poster replay" class="replay-video-poster" id="replayVideoPoster">
           <div class="replay-video-overlay-gradient"></div>
           
           <button type="button" class="replay-big-play-btn" id="replayBigPlayBtn" title="Lire le replay">
@@ -3135,7 +3101,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
         <div class="replay-details-grid">
           <div class="replay-info-col">
             <div class="replay-host-badge-row">
-              <img src="./img/avatar-cyril.jpg" alt="Host" class="replay-host-avatar" id="replayModalHostAvatar">
+              <img loading="lazy" decoding="async" src="./img/avatar-cyril.jpg" alt="Host" class="replay-host-avatar" id="replayModalHostAvatar">
               <div>
                 <strong id="replayModalHostName">Cyril D.</strong>
                 <span id="replayModalMeta">Session enregistrée • 468 vues</span>
@@ -3339,7 +3305,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
         <!-- Section Animateur -->
         <div class="participants-section-label">Animateur de la session</div>
         <div class="participant-row-card host-card">
-          <img src="./img/avatar-cyril.jpg" alt="Cyril D." class="row-avatar">
+          <img loading="lazy" decoding="async" src="./img/avatar-cyril.jpg" alt="Cyril D." class="row-avatar">
           <div class="row-info">
             <div class="row-name">Cyril D. <span class="badge-role-host">Host / Mentor</span></div>
             <div class="row-desc">Coach Business et Négociation • Intervenant principal</div>
@@ -3352,7 +3318,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
         <!-- Section Vous -->
         <div class="participants-section-label">Vous</div>
         <div class="participant-row-card self-card">
-          <img src="./img/avatar-maxime.jpg" alt="Katahana Désiré" class="row-avatar" id="modalSelfAvatar">
+          <img loading="lazy" decoding="async" src="./img/avatar-maxime.jpg" alt="Katahana Désiré" class="row-avatar" id="modalSelfAvatar">
           <div class="row-info">
             <div class="row-name" id="modalSelfName">Katahana Désiré <span class="badge-role-admin">👑 Admin</span></div>
             <div class="row-desc">Membre One Vision • Actif en session</div>
@@ -3390,7 +3356,7 @@ $customResourcesCount = (int)$db->query("SELECT COUNT(*) FROM community_resource
       <!-- En-tête du profil avec photo, nom, titre et statut -->
       <div class="profile-modal-header-wrap">
         <div class="profile-avatar-stack">
-          <img src="./img/avatar-aurore.jpg" id="profileModalAvatar" alt="Membre" class="profile-modal-avatar">
+          <img loading="lazy" decoding="async" src="./img/avatar-aurore.jpg" id="profileModalAvatar" alt="Membre" class="profile-modal-avatar">
           <span class="profile-online-status" title="En ligne"></span>
         </div>
         <div class="profile-header-meta">

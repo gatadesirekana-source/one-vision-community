@@ -70,9 +70,21 @@ $db = get_db();
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
-    $currentUser = is_logged_in() ? current_user() : null;
-    $currentUserId = $currentUser ? (int)$currentUser['id'] : 0;
-    $isAdmin = $currentUser ? is_admin_user($currentUser) : false;
+    if (!is_logged_in()) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Authentification requise.']);
+        exit;
+    }
+    require_once __DIR__ . '/../includes/subscriptions.php';
+    $currentUser = current_user();
+    $sub = $currentUser ? check_user_subscription((int)$currentUser['id']) : ['is_active' => false];
+    if (empty($sub['is_active'])) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Abonnement actif requis.']);
+        exit;
+    }
+    $currentUserId = (int)$currentUser['id'];
+    $isAdmin = is_admin_user($currentUser);
 
     if ($isAdmin) {
         $stmt = $db->query("

@@ -26,9 +26,9 @@ if (!$currentUser) {
 
 $userId = (int)$currentUser['id'];
 
-// Les administrateurs ne sont jamais soumis à ce parcours
+// Les administrateurs ne sont jamais soumis au questionnaire ni à l'abonnement
 if (is_admin_user($currentUser)) {
-    header('Location: dashboard.php');
+    header('Location: admin/index.php');
     exit;
 }
 

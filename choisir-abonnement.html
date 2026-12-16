@@ -243,50 +243,30 @@
       }
     }
 
-    // SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver la passerelle SasPay plus tard
-    const SASPAY_ENABLED = false;
+    // Passerelle SasPay active — aucune activation gratuite côté client
+    const SASPAY_ENABLED = true;
 
     async function handleSubscriptionCheckout(plan, event) {
       if (event) event.preventDefault();
       const btn = event ? event.currentTarget : null;
 
-      // Mode sans SasPay : accès direct au dashboard sans redirection de paiement externe
-      if (!SASPAY_ENABLED) {
-        if (btn) {
-          btn.innerHTML = '<span>Activation de votre espace...</span>';
-          btn.style.pointerEvents = 'none';
-          btn.style.opacity = '0.85';
-        }
-        try {
-          localStorage.setItem('ov_has_paid', 'true');
-          localStorage.setItem('ov_subscription_status', 'active');
-          localStorage.setItem('ov_subscription_plan', plan || 'membre');
-          localStorage.setItem('ov_subscription_periodicite', currentPeriod || 'mensuel');
-          if (!localStorage.getItem('ov_user_role')) {
-            localStorage.setItem('ov_user_role', 'membre');
-          }
-        } catch (e) {}
-        window.location.href = 'dashboard.html';
-        return;
-      }
-
       let originalHtml = '';
       if (btn) {
         originalHtml = btn.innerHTML;
-        btn.innerHTML = '<span>Redirection SasPay...</span> ⏳';
+        btn.innerHTML = '<span>Redirection SasPay...</span>';
         btn.style.pointerEvents = 'none';
         btn.style.opacity = '0.85';
       }
 
-      const email = localStorage.getItem('ov_user_email') || 'contact@onevisioncommunity.fr';
-      const name = localStorage.getItem('ov_user_name') || 'Membre One Vision';
+      const email = (localStorage.getItem('ov_user_email') || localStorage.getItem('ov_member_email') || '').trim();
+      const name = (localStorage.getItem('ov_user_name') || localStorage.getItem('ov_member_name') || 'Membre One Vision').trim();
 
       try {
         const res = await fetch('/api/create-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            plan: plan,
+            plan: 'membre',
             periodicite: currentPeriod,
             email: email,
             name: name
@@ -294,14 +274,18 @@
         });
 
         const data = await res.json();
-        if (data.success && data.checkout_url) {
+        if (data && data.success && data.checkout_url) {
           window.location.href = data.checkout_url;
           return;
         }
-        throw new Error(data.error || 'Erreur lors de la création de la session de paiement.');
+        throw new Error((data && data.error) || 'Erreur lors de la création de la session de paiement.');
       } catch (err) {
-        console.warn('Fallback vers endpoint PHP...', err);
-        window.location.href = `choisir-abonnement.php?action=souscrire&plan=${encodeURIComponent(plan)}&periodicite=${encodeURIComponent(currentPeriod)}`;
+        if (btn && originalHtml) {
+          btn.innerHTML = originalHtml;
+          btn.style.pointerEvents = '';
+          btn.style.opacity = '';
+        }
+        window.location.href = `choisir-abonnement.php?periodicite=${encodeURIComponent(currentPeriod)}`;
       }
     }
 

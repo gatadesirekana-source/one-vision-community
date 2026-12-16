@@ -60,7 +60,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: abonnements.php');
         exit;
     } elseif ($action === 'souscrire') {
-        $planCode = trim($_POST['plan_code'] ?? 'membre');
+        if ($isOwnerOrAdmin) {
+            header('Location: admin/index.php');
+            exit;
+        }
+        $planCode = 'membre';
         $periodicite = in_array($_POST['periodicite'] ?? '', ['annuel', 'mensuel'], true) ? $_POST['periodicite'] : 'mensuel';
         $targetPlan = $indexedPlans[$planCode] ?? $membrePlan;
 
@@ -73,18 +77,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: ' . $creation['checkout_url']);
                     exit;
                 }
-                $conf = PaymentService::confirmerPaiement($creation['reference']);
-                if ($conf['success']) {
-                    $periodLabel = ($periodicite === 'annuel') ? 'annuel' : 'mensuel';
-                    set_flash('success', "Félicitations ! Votre abonnement {$targetPlan['nom']} ({$periodLabel}) est désormais actif.");
-                    if ($targetPlan['code'] === 'animateur') {
-                        header('Location: espace-animateur.php');
-                    } else {
+                if (($creation['mode'] ?? '') === 'simulation') {
+                    $conf = PaymentService::confirmerPaiement($creation['reference']);
+                    if ($conf['success']) {
+                        $periodLabel = ($periodicite === 'annuel') ? 'annuel' : 'mensuel';
+                        set_flash('success', "Félicitations ! Votre abonnement {$targetPlan['nom']} ({$periodLabel}) est désormais actif.");
                         header('Location: dashboard.php');
+                        exit;
                     }
-                    exit;
-                } else {
                     set_flash('error', $conf['error'] ?? "Erreur lors de la validation du règlement.");
+                } else {
+                    set_flash('error', "SasPay n'a pas renvoyé d'URL de paiement. Aucune activation effectuée.");
                 }
             } else {
                 set_flash('error', $creation['error'] ?? "Erreur lors de l'initialisation du règlement.");
@@ -93,21 +96,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: abonnements.php');
         exit;
     } elseif ($action === 'passer_annuel') {
-        // Passer à la formule annuelle du plan actuel
-        $currentPlanCode = $activeSub['plan_code'] ?? 'membre';
-        $targetPlan = $indexedPlans[$currentPlanCode] ?? $membrePlan;
-
+        if ($isOwnerOrAdmin) {
+            header('Location: admin/index.php');
+            exit;
+        }
+        $targetPlan = $membrePlan;
         $creation = PaymentService::creerPaiement($currentUser, $targetPlan, 'annuel');
         if ($creation['success']) {
             if (!empty($creation['checkout_url'])) {
                 header('Location: ' . $creation['checkout_url']);
                 exit;
             }
-            $conf = PaymentService::confirmerPaiement($creation['reference']);
-            if ($conf['success']) {
-                set_flash('success', "Votre abonnement est maintenant annuel ! Vous bénéficiez de 2 mois offerts.");
+            if (($creation['mode'] ?? '') === 'simulation') {
+                $conf = PaymentService::confirmerPaiement($creation['reference']);
+                if ($conf['success']) {
+                    set_flash('success', "Votre abonnement est maintenant annuel ! Vous bénéficiez de 2 mois offerts.");
+                } else {
+                    set_flash('error', $conf['error'] ?? "Erreur lors de la validation.");
+                }
             } else {
-                set_flash('error', $conf['error'] ?? "Erreur lors de la validation.");
+                set_flash('error', "SasPay n'a pas renvoyé d'URL de paiement.");
             }
         } else {
             set_flash('error', $creation['error'] ?? "Erreur lors de l'initialisation.");

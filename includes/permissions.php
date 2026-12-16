@@ -61,8 +61,16 @@ function is_admin_delegue($user = null): bool {
     return get_user_role($user) === 'admin_delegue';
 }
 
+function is_moderator($user = null): bool {
+    if ($user === null) {
+        $user = current_user();
+    }
+    if (!$user) return false;
+    return get_user_role($user) === 'moderateur';
+}
+
 /**
- * Vérifie si l'utilisateur a un rôle d'administration (Propriétaire ou Délégué).
+ * Vérifie si l'utilisateur a un rôle d'administration (Propriétaire, Délégué ou Modérateur).
  */
 function is_admin_user($user = null): bool {
     if ($user === null) {
@@ -70,7 +78,7 @@ function is_admin_user($user = null): bool {
     }
     if (!$user) return false;
     $role = get_user_role($user);
-    return in_array($role, ['proprietaire', 'admin_delegue'], true);
+    return in_array($role, ['proprietaire', 'admin_delegue', 'moderateur'], true);
 }
 
 /**
@@ -116,6 +124,27 @@ function user_has_permission($user, string $permissionCode): bool {
     // 2. La permission 'gerer_administrateurs' est STRICTEMENT RÉSERVÉE AU PROPRIÉTAIRE
     if ($permissionCode === 'gerer_administrateurs') {
         return false;
+    }
+
+    // 2b. Modérateur : permissions limitées (jamais d'accès aux revenus, paiements, tarifs ou gestion d'équipe)
+    if ($role === 'moderateur') {
+        if (in_array($permissionCode, ['voir_revenus', 'gerer_paiements', 'modifier_tarifs', 'gerer_administrateurs'], true)) {
+            return false;
+        }
+        $stmtMod = $db->prepare("
+            SELECT COUNT(*) FROM (
+                SELECT p.id FROM role_permissions rp
+                JOIN roles r ON rp.role_id = r.id
+                JOIN permissions p ON rp.permission_id = p.id
+                WHERE r.code = 'moderateur' AND p.code = ?
+                UNION
+                SELECT p.id FROM user_permissions up
+                JOIN permissions p ON up.permission_id = p.id
+                WHERE up.user_id = ? AND p.code = ?
+            )
+        ");
+        $stmtMod->execute([$permissionCode, $userId, $permissionCode]);
+        return (int)$stmtMod->fetchColumn() > 0;
     }
 
     // 3. Administrateur délégué : vérification des permissions accordées
@@ -235,11 +264,12 @@ function apply_permission_template(int $targetUserId, string $template, int $act
 function log_admin_action(int $adminId, string $action, string $cible = '', string $details = ''): void {
     try {
         $db = get_db();
+        $ip = function_exists('get_client_ip') ? get_client_ip() : ($_SERVER['REMOTE_ADDR'] ?? '');
         $stmt = $db->prepare("
-            INSERT INTO journal_actions (admin_id, action, cible, details, date)
-            VALUES (?, ?, ?, ?, datetime('now'))
+            INSERT INTO journal_actions (admin_id, action, cible, details, ip_address, date)
+            VALUES (?, ?, ?, ?, ?, datetime('now'))
         ");
-        $stmt->execute([$adminId, $action, $cible, $details]);
+        $stmt->execute([$adminId, $action, $cible, $details, $ip]);
     } catch (Exception $e) {
         // Ne jamais bloquer l'application en cas d'erreur de log
     }
@@ -286,15 +316,50 @@ function require_owner(string $redirect = 'admin/index.php'): void {
 }
 
 /**
- * Verrouille l'accès à l'Espace Administration (Propriétaire ou Administrateur délégué).
+ * Verrouille l'accès à l'Espace Administration (Propriétaire, Délégué ou Modérateur).
+ * Applique : vérification rôle serveur, expiration après inactivité, et contrôle 2FA.
  */
-function require_admin_access(string $redirect = 'dashboard.php'): void {
-    require_auth('login.php');
+function require_admin_access(string $redirect = '../dashboard.php'): void {
+    require_auth('../login.php');
     $user = current_user();
 
-    if (!is_admin_user($user)) {
-        set_flash('error', "Accès refusé : espace réservé à l'équipe d'administration.");
+    if (!$user || !is_admin_user($user)) {
+        if (function_exists('log_security_event')) {
+            log_security_event('admin_access_denied', 'high', $user['email'] ?? null, $user ? (int)$user['id'] : null, 'Route: ' . ($_SERVER['REQUEST_URI'] ?? '/admin'));
+        }
+        http_response_code(403);
+        set_flash('error', "Accès refusé : espace réservé à l'administration.");
         header("Location: {$redirect}");
+        exit;
+    }
+
+    if (in_array(($user['statut'] ?? 'actif'), ['suspendu', 'banni', 'desinscrit'], true)) {
+        logout_user();
+        set_flash('error', "Votre compte administrateur est désactivé.");
+        header('Location: ../login.php');
+        exit;
+    }
+
+    // Déconnexion automatique après inactivité
+    require_once __DIR__ . '/settings.php';
+    $timeout = max(300, (int)get_app_setting('admin_idle_timeout_seconds', (string)ADMIN_IDLE_TIMEOUT_SECONDS));
+    $lastActivity = (int)($_SESSION['last_activity_ts'] ?? time());
+    if ((time() - $lastActivity) > $timeout) {
+        logout_user();
+        set_flash('info', "Session expirée automatiquement après inactivité. Veuillez vous reconnecter.");
+        header('Location: ../login.php');
+        exit;
+    }
+    $_SESSION['last_activity_ts'] = time();
+
+    try {
+        get_db()->prepare("UPDATE users SET last_activity_at = datetime('now') WHERE id = ?")->execute([(int)$user['id']]);
+    } catch (Exception $e) {}
+
+    // Contrôle 2FA TOTP si activé sur le compte
+    $currentScript = basename($_SERVER['PHP_SELF'] ?? '');
+    if (!empty($user['totp_enabled']) && !empty($user['totp_secret']) && empty($_SESSION['admin_2fa_verified']) && $currentScript !== 'verify_2fa.php') {
+        header('Location: verify_2fa.php');
         exit;
     }
 }
@@ -307,10 +372,24 @@ function require_animateur_access(string $redirect = 'abonnements.php'): void {
     require_auth('login.php');
     $user = current_user();
 
-    if (!is_animateur_user($user)) {
-        set_flash('info', "L'Espace Animateur est réservé aux abonnés de la formule Animateur. Découvrez tous les avantages et passez à la formule Animateur.");
+    if (!$user || !is_animateur_user($user)) {
+        if (function_exists('log_security_event')) {
+            log_security_event('animateur_access_denied', 'warning', $user['email'] ?? null, $user ? (int)$user['id'] : null, 'Route: ' . ($_SERVER['REQUEST_URI'] ?? ''));
+        }
+        set_flash('info', "Accès réservé aux animateurs payants actifs et aux administrateurs.");
         header("Location: {$redirect}");
         exit;
+    }
+
+    // Seuls les animateurs avec abonnement payant actif (ou les administrateurs) peuvent créer des lives
+    if (!is_admin_user($user)) {
+        require_once __DIR__ . '/subscriptions.php';
+        $sub = check_user_subscription((int)$user['id']);
+        if (empty($sub['is_active'])) {
+            set_flash('error', "Votre abonnement doit être actif pour animer ou créer un live.");
+            header("Location: {$redirect}");
+            exit;
+        }
     }
 }
 

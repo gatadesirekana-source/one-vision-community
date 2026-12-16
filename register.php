@@ -9,6 +9,11 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/flash.php';
 
 if (is_logged_in()) {
+    require_once __DIR__ . '/includes/permissions.php';
+    if (is_admin_user(current_user())) {
+        header('Location: admin/index.php');
+        exit;
+    }
     header('Location: questionnaire.php');
     exit;
 }
@@ -29,29 +34,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['success' => false, 'error' => $error]);
             exit;
         }
+    } elseif (!check_route_rate_limit('register_post', 10, 600)) {
+        $error = "Trop de tentatives d'inscription. Veuillez patienter quelques minutes.";
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(429);
+            echo json_encode(['success' => false, 'error' => $error]);
+            exit;
+        }
     } else {
         $fullNameVal = trim($_POST['full_name'] ?? '');
         $emailVal = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
+        $acceptedCgu = !empty($_POST['accept_cgu_moderation']);
+
+        $botValid = true;
+        if (!$isAjax || isset($_POST['antibot_answer']) || trim((string)($_POST['website_hp'] ?? '')) !== '') {
+            $botCheck = verify_antibot_challenge('register', $_POST['antibot_answer'] ?? '', $_POST['website_hp'] ?? '');
+            if (!$botCheck['valid']) {
+                $botValid = false;
+                $error = $botCheck['error'];
+            }
+        }
+
+        if (!$botValid) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(400);
+                echo json_encode(['success' => false, 'error' => $error]);
+                exit;
+            }
+        } elseif (!$acceptedCgu) {
+            $error = "Vous devez accepter les conditions d'utilisation et les règles de modération des échanges du groupe pour vous inscrire.";
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(400);
+                echo json_encode(['success' => false, 'error' => $error]);
+                exit;
+            }
+        } else {
         require_once __DIR__ . '/includes/onboarding.php';
 
         $result = register_user($fullNameVal, $emailVal, $password, [
             'company' => '',
-            'job_title' => 'Entrepreneur & Membre One Vision',
-            'subscription_status' => 'none'
+            'job_title' => 'Entrepreneur et Membre One Vision',
+            'subscription_status' => 'none',
+            'cgu_moderation_accepted' => true
         ]);
 
         if ($result['success']) {
             $userId = (int)$result['user_id'];
+            $isNewOwner = (($result['role'] ?? 'membre') === 'proprietaire');
             ensure_user_onboarding_profile($userId);
 
-            set_flash('success', "✨ Inscription réussie ! Bienvenue dans la communauté.");
+            $redirectUrl = $isNewOwner ? 'admin/index.php' : 'questionnaire.php';
+            set_flash('success', $isNewOwner
+                ? "👑 Compte administrateur initialisé ! Bienvenue dans votre espace d'administration."
+                : "✨ Inscription réussie ! Bienvenue dans la communauté."
+            );
             if ($isAjax) {
                 header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(['success' => true, 'redirect' => 'questionnaire.php']);
+                echo json_encode(['success' => true, 'redirect' => $redirectUrl]);
                 exit;
             }
-            header('Location: questionnaire.php');
+            header("Location: {$redirectUrl}");
             exit;
         } else {
             $error = $result['error'];
@@ -61,6 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 echo json_encode(['success' => false, 'error' => $error]);
                 exit;
             }
+        }
         }
     }
 }
@@ -117,6 +164,9 @@ require_once __DIR__ . '/includes/header.php';
 
     <form method="POST" action="register.php" id="registerForm">
       <?= csrf_field() ?>
+      <div style="position:absolute; left:-9999px; opacity:0; height:0; overflow:hidden;" aria-hidden="true">
+        <input type="text" name="website_hp" tabindex="-1" autocomplete="off">
+      </div>
 
       <div class="form-group">
         <label for="full_name" class="form-label">Nom complet</label>
@@ -125,8 +175,8 @@ require_once __DIR__ . '/includes/header.php';
           id="full_name" 
           name="full_name" 
           required 
-          value="<?= htmlspecialchars($fullNameVal ?: 'Gkd') ?>" 
-          placeholder="Gkd"
+          value="<?= htmlspecialchars($fullNameVal) ?>" 
+          placeholder="Votre nom complet"
           class="form-input"
           autocomplete="name"
         >
@@ -139,8 +189,8 @@ require_once __DIR__ . '/includes/header.php';
           id="email" 
           name="email" 
           required 
-          value="<?= htmlspecialchars($emailVal ?: 'gatadesirekana@gmail.com') ?>" 
-          placeholder="gatadesirekana@gmail.com"
+          value="<?= htmlspecialchars($emailVal) ?>" 
+          placeholder="vous@exemple.com"
           class="form-input"
           autocomplete="email"
         >
@@ -168,6 +218,30 @@ require_once __DIR__ . '/includes/header.php';
         </div>
       </div>
 
+      <?php $registerCaptchaQ = generate_antibot_challenge('register'); ?>
+      <div class="form-group">
+        <label for="antibot_answer" class="form-label">Vérification anti-bot : <?= htmlspecialchars($registerCaptchaQ) ?></label>
+        <input
+          type="text"
+          id="antibot_answer"
+          name="antibot_answer"
+          inputmode="numeric"
+          required
+          placeholder="Votre réponse"
+          class="form-input"
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="form-group" style="margin-bottom:1rem;">
+        <label style="display:flex; align-items:flex-start; gap:0.55rem; font-size:0.8rem; color:#475569; line-height:1.45; cursor:pointer;">
+          <input type="checkbox" id="accept_cgu_moderation" name="accept_cgu_moderation" value="1" required style="margin-top:0.2rem; accent-color:#2563eb; flex-shrink:0;">
+          <span>
+            J'accepte les <a href="conditions-generales.php" target="_blank" style="color:#2563eb; font-weight:700;">Conditions d'utilisation</a> et je suis informé(e) que les administrateurs et modérateurs peuvent consulter et modérer les échanges publics du groupe (les messages privés restent confidentiels).
+          </span>
+        </label>
+      </div>
+
       <button type="submit" class="btn btn-primary modal-submit-btn">
         S'inscrire
       </button>
@@ -176,7 +250,7 @@ require_once __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<script src="./js/auth-utils.js?v=2"></script>
+<script src="./js/auth-utils.js?v=3"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   attachLiveEmailValidation('email', 'registerEmailFeedback');

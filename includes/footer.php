@@ -63,6 +63,6 @@
   </footer>
 
   <!-- Scripts JavaScript -->
-  <script src="./js/main.js?v=10"></script>
+  <script src="./js/main.js?v=26"></script>
 </body>
 </html>

@@ -5,6 +5,8 @@
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/permissions.php';
 require_once __DIR__ . '/includes/flash.php';
 
 require_auth('login.php');
@@ -22,9 +24,12 @@ if ($orderId) {
 
     if ($foundOrder) {
         // Contrôle d'accès strict (Anti-IDOR) : seul le titulaire ou l'administrateur peut voir la facture
-        if ((int)$foundOrder['user_id'] === (int)$currentUser['id'] || ($currentUser['role'] ?? '') === 'admin') {
+        if ((int)$foundOrder['user_id'] === (int)$currentUser['id'] || is_admin_user($currentUser)) {
             $order = $foundOrder;
         } else {
+            if (function_exists('log_security_event')) {
+                log_security_event('idor_invoice_denied', 'high', $currentUser['email'] ?? null, (int)$currentUser['id'], "Facture ID tentée: {$orderId}");
+            }
             http_response_code(403);
             die("Accès refusé : vous n'avez pas l'autorisation d'accéder à cette facture.");
         }

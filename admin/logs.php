@@ -1,140 +1,158 @@
 <?php
 /**
- * ONE VISION COMMUNITY — JOURNAL D'AUDIT DES ACTIONS ADMINISTRATIVES
- * 
- * Trace chronologique de toutes les actions sensibles effectuées par le propriétaire
- * et les administrateurs délégués (Section 10).
+ * ONE VISION COMMUNITY — JOURNAL D'ACTIVITÉ ADMIN (/admin/logs.php)
+ * Trace qui a fait quoi, sur quelle cible, depuis quelle IP et quand.
  */
 
-$pageTitle = "Journal d'Actions — Administration One Vision";
-require_once __DIR__ . '/header.php';
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/settings.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/flash.php';
+require_once __DIR__ . '/../includes/permissions.php';
 
-if (!$isOwner && !user_has_permission($currentUser, 'voir_utilisateurs')) {
-    set_flash('error', "Accès refusé au journal d'audit.");
-    header('Location: index.php');
-    exit;
-}
+require_admin_access('../dashboard.php');
+require_permission('voir_journal', 'index.php');
 
 $db = get_db();
-
-$search = trim($_GET['q'] ?? '');
-$where = "1=1";
+$actionFilter = trim($_GET['action'] ?? '');
+$where = '1=1';
 $params = [];
-
-if (!empty($search)) {
-    $where = "(LOWER(j.action) LIKE ? OR LOWER(j.cible) LIKE ? OR LOWER(j.details) LIKE ? OR LOWER(u.full_name) LIKE ?)";
-    $q = '%' . strtolower($search) . '%';
-    $params = [$q, $q, $q, $q];
+if ($actionFilter !== '') {
+    $where = 'j.action = ?';
+    $params[] = $actionFilter;
 }
 
-$countStmt = $db->prepare("
-    SELECT COUNT(*) 
+$stmt = $db->prepare("
+    SELECT j.*, u.full_name AS admin_name, u.email AS admin_email
     FROM journal_actions j
-    LEFT JOIN users u ON j.admin_id = u.id
+    LEFT JOIN users u ON u.id = j.admin_id
     WHERE {$where}
+    ORDER BY j.date DESC, j.id DESC
+    LIMIT 200
 ");
-$countStmt->execute($params);
-$totalRows = (int)$countStmt->fetchColumn();
+$stmt->execute($params);
+$logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$limit = 30;
-$page = max(1, (int)($_GET['page'] ?? 1));
-$totalPages = max(1, (int)ceil($totalRows / $limit));
-$offset = ($page - 1) * $limit;
+$actionsList = $db->query("SELECT DISTINCT action FROM journal_actions ORDER BY action ASC")->fetchAll(PDO::FETCH_COLUMN);
 
-$stmtLogs = $db->prepare("
-    SELECT j.*, u.full_name as admin_name, u.email as admin_email, u.avatar as admin_avatar, u.role as admin_role
-    FROM journal_actions j
-    LEFT JOIN users u ON j.admin_id = u.id
-    WHERE {$where}
-    ORDER BY j.id DESC
-    LIMIT {$limit} OFFSET {$offset}
-");
-$stmtLogs->execute($params);
-$logs = $stmtLogs->fetchAll();
+$securityLogs = [];
+try {
+    ensure_security_tables();
+    $securityLogs = $db->query("
+        SELECT * FROM security_logs
+        ORDER BY created_at DESC, id DESC
+        LIMIT 100
+    ")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {}
+
+$pageTitle = "Journal d'activité — Administration One Vision";
+require_once __DIR__ . '/header.php';
 ?>
 
-<!-- Titre -->
-<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:2rem;">
+<div class="admin-section-head">
   <div>
-    <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">
-      Journal d'Actions Administratives
-    </h1>
-    <p style="color: #64748b; font-size: 0.95rem; margin: 0;">
-      Traçabilité complète des modifications de formules, rôles, permissions et statuts de comptes.
-    </p>
+    <h1 class="admin-section-title">Journal d'activité</h1>
+    <p class="admin-section-desc">Historique horodaté de toutes les actions sensibles (suspension, suppression, rôle, remboursement, modération, paramètres).</p>
   </div>
-
-  <form method="GET" action="logs.php" style="display:flex; gap:0.5rem;">
-    <input type="text" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Rechercher une action, cible..." class="form-input" style="padding:0.55rem 0.85rem; border:1px solid #cbd5e1; border-radius:8px; width:240px;">
-    <button type="submit" class="btn btn-secondary btn-sm" style="font-weight:700;">Filtrer</button>
-  </form>
 </div>
 
-<!-- Tableau du journal -->
-<div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,0.03); margin-bottom:1.5rem;">
-  <div style="overflow-x:auto;">
-    <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.88rem;">
-      <thead>
-        <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0; color:#475569; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.04em;">
-          <th style="padding:0.85rem 1rem;">Date & Heure</th>
-          <th style="padding:0.85rem 0.75rem;">Administrateur</th>
-          <th style="padding:0.85rem 0.75rem;">Action</th>
-          <th style="padding:0.85rem 0.75rem;">Cible</th>
-          <th style="padding:0.85rem 1rem;">Détails</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (!empty($logs)): ?>
+<div class="admin-card">
+  <?php if (!empty($actionsList)): ?>
+    <form method="GET" class="admin-filters">
+      <div class="form-group" style="max-width:280px;">
+        <label class="form-label" for="action">Filtrer par action</label>
+        <select id="action" name="action" class="form-input" onchange="this.form.submit()">
+          <option value="">Toutes les actions</option>
+          <?php foreach ($actionsList as $act): ?>
+            <option value="<?= htmlspecialchars($act) ?>" <?= $actionFilter === $act ? 'selected' : '' ?>><?= htmlspecialchars($act) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+    </form>
+  <?php endif; ?>
+
+  <?php if (empty($logs)): ?>
+    <div class="admin-empty">
+      <strong>Aucune action enregistrée dans le journal</strong>
+      Toutes les opérations d'administration et de modération seront automatiquement tracées ici.
+    </div>
+  <?php else: ?>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Date (UTC)</th>
+            <th>Administrateur</th>
+            <th>Action</th>
+            <th>Cible</th>
+            <th>Détails</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
           <?php foreach ($logs as $l): ?>
-            <tr style="border-bottom:1px solid #f1f5f9;">
-              <td style="padding:0.85rem 1rem; color:#64748b; font-size:0.82rem; white-space:nowrap;">
-                <?= date('d/m/Y H:i:s', strtotime($l['date'])) ?>
-              </td>
-              <td style="padding:0.85rem 0.75rem;">
-                <div style="display:flex; align-items:center; gap:0.5rem;">
-                  <img src="../<?= htmlspecialchars(ltrim($l['admin_avatar'] ?? 'img/avatar-cyril.jpg', './')) ?>" alt="" style="width:26px; height:26px; border-radius:50%; object-fit:cover;">
-                  <div>
-                    <strong style="color:#0f172a; font-size:0.85rem; display:block;"><?= htmlspecialchars($l['admin_name'] ?? 'Admin #' . $l['admin_id']) ?></strong>
-                    <span style="font-size:0.75rem; color:#64748b;"><?= htmlspecialchars($l['admin_role'] ?? '') ?></span>
-                  </div>
-                </div>
-              </td>
-              <td style="padding:0.85rem 0.75rem;">
-                <span style="background:#eff6ff; color:#1d4ed8; font-weight:700; font-size:0.78rem; padding:0.2rem 0.55rem; border-radius:6px; font-family:monospace;">
-                  <?= htmlspecialchars($l['action']) ?>
-                </span>
-              </td>
-              <td style="padding:0.85rem 0.75rem; color:#334155; font-weight:600;">
-                <?= htmlspecialchars($l['cible']) ?>
-              </td>
-              <td style="padding:0.85rem 1rem; color:#475569; font-size:0.82rem;">
-                <?= htmlspecialchars($l['details']) ?>
-              </td>
+            <tr>
+              <td style="white-space:nowrap;"><?= date('d/m/Y H:i:s', strtotime($l['date'])) ?></td>
+              <td><strong><?= htmlspecialchars($l['admin_name'] ?: 'Admin #' . $l['admin_id']) ?></strong><br><small style="color:#64748b;"><?= htmlspecialchars($l['admin_email'] ?: '') ?></small></td>
+              <td><span class="admin-badge" style="background:#f1f5f9;color:#0f172a;"><?= htmlspecialchars($l['action']) ?></span></td>
+              <td><?= htmlspecialchars($l['cible'] ?: '—') ?></td>
+              <td style="font-size:0.8rem; color:#475569;"><?= htmlspecialchars($l['details'] ?: '—') ?></td>
+              <td><code style="font-size:0.75rem;"><?= htmlspecialchars($l['ip_address'] ?: '—') ?></code></td>
             </tr>
           <?php endforeach; ?>
-        <?php else: ?>
-          <tr>
-            <td colspan="5" style="padding:2.5rem; text-align:center; color:#64748b;">
-              Aucune action enregistrée dans le journal.
-            </td>
-          </tr>
-        <?php endif; ?>
-      </tbody>
-    </table>
-  </div>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
 </div>
 
-<!-- Pagination -->
-<?php if ($totalPages > 1): ?>
-  <div style="display:flex; justify-content:center; gap:0.5rem; align-items:center;">
-    <?php if ($page > 1): ?>
-      <a href="logs.php?page=<?= $page - 1 ?>&q=<?= urlencode($search) ?>" class="btn btn-secondary btn-sm">« Précédent</a>
-    <?php endif; ?>
-    <span style="font-size:0.88rem; color:#64748b;">Page <?= $page ?> sur <?= $totalPages ?></span>
-    <?php if ($page < $totalPages): ?>
-      <a href="logs.php?page=<?= $page + 1 ?>&q=<?= urlencode($search) ?>" class="btn btn-secondary btn-sm">Suivant »</a>
-    <?php endif; ?>
+<div class="admin-card" style="margin-top:1.25rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+    <div>
+      <h2 style="font-size:1.05rem; font-weight:800; margin:0 0 0.2rem;">Connexions suspectes et alertes de sécurité</h2>
+      <p style="font-size:0.8rem; color:#64748b; margin:0;">Tentatives échouées, blocages brute force, accès admin refusés, webhooks rejetés et réinitialisations.</p>
+    </div>
+    <span class="admin-badge" style="background:#fef2f2;color:#b91c1c;"><?= count($securityLogs) ?> événement<?= count($securityLogs) > 1 ? 's' : '' ?></span>
   </div>
-<?php endif; ?>
+
+  <?php if (empty($securityLogs)): ?>
+    <div class="admin-empty">
+      <strong>Aucune alerte de sécurité enregistrée</strong>
+      Les connexions suspectes et tentatives bloquées apparaîtront ici automatiquement.
+    </div>
+  <?php else: ?>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Date (UTC)</th>
+            <th>Gravité</th>
+            <th>Événement</th>
+            <th>Email</th>
+            <th>Détails</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($securityLogs as $sl): ?>
+            <?php
+              $sev = $sl['severity'] ?? 'warning';
+              $sevStyle = $sev === 'high' ? 'background:#fee2e2;color:#b91c1c;' : ($sev === 'info' ? 'background:#eff6ff;color:#1d4ed8;' : 'background:#fef3c7;color:#b45309;');
+            ?>
+            <tr>
+              <td style="white-space:nowrap;"><?= date('d/m/Y H:i:s', strtotime($sl['created_at'])) ?></td>
+              <td><span class="admin-badge" style="<?= $sevStyle ?>"><?= htmlspecialchars(strtoupper($sev)) ?></span></td>
+              <td><code style="font-size:0.78rem;"><?= htmlspecialchars($sl['event_type']) ?></code></td>
+              <td><?= htmlspecialchars($sl['email'] ?: '—') ?></td>
+              <td style="font-size:0.8rem; color:#475569;"><?= htmlspecialchars($sl['details'] ?: '—') ?></td>
+              <td><code style="font-size:0.75rem;"><?= htmlspecialchars($sl['ip_address'] ?: '—') ?></code></td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
+</div>
 
 <?php require_once __DIR__ . '/footer.php'; ?>

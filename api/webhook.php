@@ -1,172 +1,172 @@
 <?php
 /**
- * ONE VISION COMMUNITY — SASPAY WEBHOOK RECEIVER
- * 
- * Réceptionne et traite les événements SasPay en temps réel (HMAC SHA-256).
- * Conforme aux spécifications de sécurité https://docs.saspay.me/api-reference/webhooks
+ * ONE VISION COMMUNITY — WEBHOOK PUBLIC SASPAY (POST SANS CSRF, IDEMPOTENT)
+ *
+ * Route : POST /api/webhook.php
+ * 1. Vérifie la signature HMAC-SHA256 et l'âge de la requête (<= 300s) via SasPayGateway
+ * 2. Garantit l'idempotence via la table webhook_events (un même événement reçu 2x ne double jamais rien)
+ * 3. Met à jour la transaction et active / prolonge / clôture l'abonnement du membre
+ * 4. Répond rapidement avec HTTP 200
  */
 
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../includes/config.php';
-
-// SasPay temporairement désactivé — réactiver via SASPAY_ENABLED dans includes/config.php
-if (!defined('SASPAY_ENABLED') || !SASPAY_ENABLED) {
-    http_response_code(503);
-    echo json_encode([
-        'success'  => false,
-        'disabled' => true,
-        'error'    => 'Le webhook SasPay est temporairement désactivé.'
-    ]);
-    exit;
-}
-
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/payment_service.php';
-require_once __DIR__ . '/../includes/saspay.php';
+require_once __DIR__ . '/../includes/payments/SasPayGateway.php';
 
-// Accepter uniquement les requêtes POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['success' => false, 'error' => 'Method Not Allowed']);
     exit;
 }
 
-// 1. En-têtes SasPay
-$signature = $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? '';
-$timestamp = $_SERVER['HTTP_X_WEBHOOK_TIMESTAMP'] ?? '';
-$eventType = $_SERVER['HTTP_X_WEBHOOK_EVENT'] ?? '';
-
-// Corps brut (RAW bytes)
 $rawBody = file_get_contents('php://input');
-
-if (empty($rawBody)) {
+if ($rawBody === false || trim($rawBody) === '') {
     http_response_code(400);
     echo json_encode(['success' => false, 'error' => 'Corps de requête vide']);
     exit;
 }
 
-// 2. Vérification cryptographique via SasPayClient
-$saspay = new SasPayClient();
-$check = $saspay->verifyWebhook($rawBody, $signature, $timestamp);
+$headers = [
+    'x-webhook-signature' => $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? $_SERVER['HTTP_X_SASPAY_SIGNATURE'] ?? '',
+    'x-webhook-timestamp' => $_SERVER['HTTP_X_WEBHOOK_TIMESTAMP'] ?? $_SERVER['HTTP_X_SASPAY_TIMESTAMP'] ?? '',
+    'x-webhook-event'     => $_SERVER['HTTP_X_WEBHOOK_EVENT'] ?? '',
+];
 
-if (!$check['valid']) {
-    SasPayClient::logWebhookEvent("Unauthorized: Webhook signature mismatch", [
-        'error'              => $check['error'],
-        'received_signature' => $signature,
-        'received_timestamp' => $timestamp,
-        'event'              => $eventType
+$gateway = new SasPayGateway();
+$sigCheck = $gateway->verifyWebhookSignature($rawBody, $headers);
+
+if (!$sigCheck['valid']) {
+    SasPayGateway::logEvent('Webhook rejeté (signature/horodatage invalide)', [
+        'error' => $sigCheck['error'],
+        'event' => $headers['x-webhook-event']
     ]);
-    http_response_code(403);
-    echo json_encode(['success' => false, 'error' => $check['error']]);
+    if (function_exists('log_security_event')) {
+        log_security_event('webhook_invalid_signature', 'high', null, null, $sigCheck['error'] . ' (' . $headers['x-webhook-event'] . ')');
+    }
+    http_response_code(401);
+    echo json_encode(['success' => false, 'error' => $sigCheck['error']]);
     exit;
 }
 
-// 3. Décodage du corps JSON
 $payload = json_decode($rawBody, true);
-$event = $payload['event'] ?? $eventType;
-$data = $payload['data'] ?? [];
+if (!is_array($payload)) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => 'JSON invalide']);
+    exit;
+}
 
-SasPayClient::logWebhookEvent("Webhook event received: {$event}", [
-    'event'     => $event,
-    'id'        => $data['id'] ?? null,
-    'reference' => $data['reference'] ?? null,
-    'status'    => $data['status'] ?? null
+$eventType = (string)($payload['event'] ?? $payload['type'] ?? $headers['x-webhook-event'] ?? '');
+$data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+$payloadHash = hash('sha256', $rawBody);
+
+// Clé d'idempotence unique par événement SasPay
+$eventId = (string)($payload['id'] ?? $payload['event_id'] ?? '');
+$txnKey  = (string)($data['id'] ?? $data['reference'] ?? ($data['metadata']['reference'] ?? ''));
+$eventKey = ($eventId !== '')
+    ? ('saspay:' . $eventId)
+    : ('saspay:' . $eventType . ':' . ($txnKey !== '' ? $txnKey : $payloadHash));
+
+$db = get_db();
+
+// Vérification d'idempotence atomique : si déjà traité, répondre 200 immédiatement sans doublon
+try {
+    $stmtIdem = $db->prepare("
+        INSERT INTO webhook_events (provider, event_key, event_type, payload_hash, status, received_at)
+        VALUES ('saspay', ?, ?, ?, 'processing', datetime('now'))
+    ");
+    $stmtIdem->execute([$eventKey, $eventType, $payloadHash]);
+    $webhookRowId = (int)$db->lastInsertId();
+} catch (PDOException $e) {
+    SasPayGateway::logEvent("Webhook déjà traité (idempotence) : {$eventKey}");
+    http_response_code(200);
+    echo json_encode(['success' => true, 'duplicate' => true, 'message' => 'Événement déjà traité']);
+    exit;
+}
+
+SasPayGateway::logEvent("Webhook SasPay authentifié : {$eventType}", [
+    'event_key' => $eventKey,
+    'txn_id'    => $data['id'] ?? null,
+    'reference' => $data['reference'] ?? ($data['metadata']['reference'] ?? null)
 ]);
 
-// 4. Traitement selon l'événement
-switch ($event) {
+// Recherche du paiement associé
+$findPayment = function () use ($db, $data) {
+    $metadata = is_array($data['metadata'] ?? null) ? $data['metadata'] : [];
+    $candidates = [
+        ['col' => 'id',                'val' => !empty($metadata['payment_id']) ? (int)$metadata['payment_id'] : null],
+        ['col' => 'reference_externe', 'val' => $metadata['reference'] ?? null],
+        ['col' => 'session_id',        'val' => $metadata['session_id'] ?? ($data['checkout_session_id'] ?? null)],
+        ['col' => 'reference_externe', 'val' => $data['reference'] ?? null],
+        ['col' => 'provider_payment_id','val'=> $data['id'] ?? null],
+        ['col' => 'session_id',        'val' => $data['id'] ?? null],
+    ];
+    foreach ($candidates as $c) {
+        if ($c['val'] === null || $c['val'] === '') continue;
+        $stmt = $db->prepare("SELECT * FROM payments WHERE {$c['col']} = ? ORDER BY id DESC LIMIT 1");
+        $stmt->execute([$c['val']]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row) return $row;
+    }
+    return null;
+};
+
+$responsePayload = ['success' => true, 'event' => $eventType];
+
+switch ($eventType) {
     case 'webhook.test':
-        SasPayClient::logWebhookEvent("Test webhook successfully verified!");
-        http_response_code(200);
-        echo json_encode(['success' => true, 'message' => 'Webhook de test SasPay reçu et validé avec succès']);
-        exit;
+        $responsePayload['message'] = 'Webhook de test SasPay validé.';
+        break;
 
     case 'transaction.success':
-        $transactionId = $data['id'] ?? '';
-        $reference = $data['reference'] ?? '';
-        $metadata = $data['metadata'] ?? [];
-        $paymentId = $metadata['payment_id'] ?? null;
-        $sessionId = $metadata['session_id'] ?? null;
-        $orderRef = $metadata['reference'] ?? null;
-
-        $db = get_db();
-        $payment = null;
-
-        if ($paymentId) {
-            $stmt = $db->prepare("SELECT * FROM payments WHERE id = ?");
-            $stmt->execute([(int)$paymentId]);
-            $payment = $stmt->fetch(PDO::FETCH_ASSOC);
-        }
-
-        if (!$payment && $orderRef) {
-            $stmt = $db->prepare("SELECT * FROM payments WHERE reference_externe = ? OR session_id = ?");
-            $stmt->execute([$orderRef, $orderRef]);
-            $payment = $stmt->fetch(PDO::FETCH_ASSOC);
-        }
-
-        if (!$payment && $reference) {
-            $stmt = $db->prepare("SELECT * FROM payments WHERE reference_externe = ? OR session_id = ?");
-            $stmt->execute([$reference, $reference]);
-            $payment = $stmt->fetch(PDO::FETCH_ASSOC);
-        }
-
-        if (!$payment && $sessionId) {
-            $stmt = $db->prepare("SELECT * FROM payments WHERE session_id = ?");
-            $stmt->execute([$sessionId]);
-            $payment = $stmt->fetch(PDO::FETCH_ASSOC);
-        }
-
+    case 'payment.success':
+    case 'checkout.completed':
+        $payment = $findPayment();
         if (!$payment) {
-            SasPayClient::logWebhookEvent("Order not found for transaction.success", [
-                'txn_id'    => $transactionId,
-                'reference' => $reference,
-                'metadata'  => $metadata
-            ]);
-            http_response_code(200);
-            echo json_encode(['success' => false, 'message' => 'Paiement introuvable en base']);
-            exit;
+            SasPayGateway::logEvent("Paiement introuvable pour {$eventType}", ['data' => $data]);
+            $responsePayload['message'] = 'Paiement introuvable en base (acquitté)';
+            break;
         }
-
-        // Validation atomique de l'abonnement
-        $conf = PaymentService::confirmerPaiement($payment['reference_externe'], $data);
-
-        SasPayClient::logWebhookEvent("Order #{$payment['id']} successfully marked as PAID. User #{$payment['user_id']} subscription activated.", [
-            'payment_id'     => $payment['id'],
-            'user_id'        => $payment['user_id'],
-            'transaction_id' => $transactionId
-        ]);
-
-        http_response_code(200);
-        echo json_encode(['success' => true, 'message' => 'Paiement confirmé et abonnement activé']);
-        exit;
+        $conf = PaymentService::confirmerPaiement($payment['reference_externe'], $data, true, $gateway);
+        $responsePayload['confirmed'] = !empty($conf['success']);
+        $responsePayload['subscription_id'] = $conf['subscription_id'] ?? null;
+        break;
 
     case 'transaction.failed':
     case 'transaction.cancelled':
-        $reference = $data['reference'] ?? '';
-        $metadata = $data['metadata'] ?? [];
-        $paymentId = $metadata['payment_id'] ?? null;
-
-        $db = get_db();
-        if ($paymentId) {
-            $stmt = $db->prepare("UPDATE payments SET statut = 'echoue' WHERE id = ? AND statut = 'en_attente'");
-            $stmt->execute([(int)$paymentId]);
-        } elseif ($reference) {
-            $stmt = $db->prepare("UPDATE payments SET statut = 'echoue' WHERE (reference_externe = ? OR session_id = ?) AND statut = 'en_attente'");
-            $stmt->execute([$reference, $reference]);
-        } elseif (!empty($data['id'])) {
-            $stmt = $db->prepare("UPDATE payments SET statut = 'echoue' WHERE (session_id = ? OR reference_externe = ?) AND statut = 'en_attente'");
-            $stmt->execute([$data['id'], $data['id']]);
+    case 'payment.failed':
+        $payment = $findPayment();
+        if ($payment && $payment['statut'] === 'en_attente') {
+            $db->prepare("UPDATE payments SET statut = 'echoue', provider_payment_id = COALESCE(?, provider_payment_id), updated_at = datetime('now') WHERE id = ?")
+               ->execute([$data['id'] ?? null, (int)$payment['id']]);
         }
+        $responsePayload['message'] = 'Statut échoué enregistré.';
+        break;
 
-        SasPayClient::logWebhookEvent("Transaction marked as failed/cancelled", ['event' => $event, 'data' => $data]);
-        http_response_code(200);
-        echo json_encode(['success' => true, 'message' => 'Statut échoué enregistré']);
-        exit;
+    case 'transaction.refunded':
+    case 'payment.refunded':
+        $payment = $findPayment();
+        if ($payment) {
+            $db->prepare("UPDATE payments SET statut = 'rembourse', refunded_at = datetime('now'), refund_reason = 'Webhook SasPay', updated_at = datetime('now') WHERE id = ?")
+               ->execute([(int)$payment['id']]);
+            if (!empty($payment['subscription_id'])) {
+                $db->prepare("UPDATE subscriptions SET statut = 'annule', date_resiliation = datetime('now'), renouvellement_auto = 0, updated_at = datetime('now') WHERE id = ?")
+                   ->execute([(int)$payment['subscription_id']]);
+                $db->prepare("UPDATE users SET subscription_status = 'cancelled', role = CASE WHEN role = 'animateur' THEN 'membre' ELSE role END WHERE id = ?")
+                   ->execute([(int)$payment['user_id']]);
+            }
+        }
+        $responsePayload['message'] = 'Remboursement enregistré.';
+        break;
 
     default:
-        SasPayClient::logWebhookEvent("Unhandled event acknowledged: {$event}");
-        http_response_code(200);
-        echo json_encode(['success' => true, 'message' => 'Événement acquitté']);
-        exit;
+        $responsePayload['message'] = 'Événement acquitté.';
+        break;
 }
+
+$db->prepare("UPDATE webhook_events SET status = 'processed' WHERE id = ?")->execute([$webhookRowId]);
+
+http_response_code(200);
+echo json_encode($responsePayload);

@@ -13,6 +13,7 @@ if (defined('SASPAY_ENABLED') && SASPAY_ENABLED && $_SERVER['REQUEST_METHOD'] ==
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/flash.php';
+require_once __DIR__ . '/includes/permissions.php';
 
 $currentUser = current_user();
 $isLoggedIn = is_logged_in();
@@ -62,6 +63,11 @@ $livesCount = (int)$db->query("SELECT COUNT(*) FROM lives")->fetchColumn();
       <!-- Actions : CTA Direct pour 9€/mois -->
       <div class="nav-actions">
         <?php if ($isLoggedIn): ?>
+          <?php if (is_admin_user($currentUser)): ?>
+            <a href="admin/index.php" class="btn btn-primary" style="background:#0f172a; border-color:#0f172a;">
+              <span>Administration</span>
+            </a>
+          <?php endif; ?>
           <a href="dashboard.php" class="btn btn-secondary open-dashboard-link">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>

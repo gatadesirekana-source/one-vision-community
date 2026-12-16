@@ -8,62 +8,69 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/flash.php';
 
-// Si déjà connecté, rediriger vers questionnaire ou dashboard
-if (is_logged_in() && !isset($_GET['demo'])) {
-    header('Location: questionnaire.php');
-    exit;
-}
-
-// Démo / Test rapide en 1 clic
-if (isset($_GET['demo'])) {
-    $db = get_db();
-    $demo = $_GET['demo'];
-    if ($demo === 'animateur') {
-        $stmt = $db->query("SELECT * FROM users WHERE role = 'animateur' OR role = 'proprietaire' LIMIT 1");
-        $u = $stmt->fetch();
-    } elseif ($demo === 'expired') {
-        $stmt = $db->query("SELECT * FROM users WHERE subscription_status = 'expired' LIMIT 1");
-        $u = $stmt->fetch();
-    } else { // membre standard
-        $stmt = $db->query("SELECT * FROM users WHERE (role = 'membre' OR role = 'member') AND subscription_status = 'active' LIMIT 1");
-        $u = $stmt->fetch();
-    }
-    if ($u) {
-        $_SESSION['user_id'] = $u['id'];
-        $_SESSION['user_name'] = $u['full_name'];
-        $_SESSION['user_email'] = $u['email'];
-        $_SESSION['user_role'] = $u['role'];
-        if ($demo === 'expired') {
-            header('Location: subscription-expired.php');
-            exit;
-        }
-        header('Location: questionnaire.php');
+// Si déjà connecté, rediriger vers admin (si rôle admin), sinon parcours membre
+if (is_logged_in()) {
+    require_once __DIR__ . '/includes/permissions.php';
+    if (is_admin_user(current_user())) {
+        $targetAdmin = $_SESSION['redirect_after_login'] ?? 'admin/index.php';
+        unset($_SESSION['redirect_after_login']);
+        header('Location: ' . (strpos($targetAdmin, 'admin') !== false ? $targetAdmin : 'admin/index.php'));
         exit;
     }
+    header('Location: questionnaire.php');
+    exit;
 }
 
 $error = '';
 $emailValue = '';
 
-// Connexion / Inscription rapide avec Google / Gmail
+// Connexion / Inscription rapide avec Google / Gmail (réservée aux membres)
 if ((isset($_GET['action']) && $_GET['action'] === 'google_auth') || (isset($_POST['action']) && $_POST['action'] === 'google_auth')) {
+    header('Content-Type: application/json; charset=utf-8');
     $db = get_db();
-    $googleEmail = trim(strtolower($_POST['email'] ?? 'gatadesirekana@gmail.com'));
-    $googleName = trim($_POST['full_name'] ?? 'Alexandre Martin');
+    $googleEmail = trim(strtolower($_POST['email'] ?? ''));
+    $googleName = trim($_POST['full_name'] ?? 'Membre One Vision');
+
+    $emailCheck = validate_authentic_email($googleEmail);
+    if (!$emailCheck['valid']) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => $emailCheck['error']]);
+        exit;
+    }
+    $googleEmail = $emailCheck['email'];
 
     require_once __DIR__ . '/includes/onboarding.php';
+    require_once __DIR__ . '/includes/permissions.php';
 
     $stmt = $db->prepare("SELECT * FROM users WHERE LOWER(email) = ?");
     $stmt->execute([$googleEmail]);
     $user = $stmt->fetch();
 
+    // Sécurité : un compte administrateur doit toujours s'inscrire et se connecter avec son email ET son mot de passe
+    $ownerEmail = defined('PROPRIETAIRE_EMAIL') ? trim(strtolower((string)PROPRIETAIRE_EMAIL)) : '';
+    if (($user && is_admin_user($user)) || ($ownerEmail !== '' && $googleEmail === $ownerEmail)) {
+        http_response_code(403);
+        echo json_encode([
+            'success' => false,
+            'error' => "Pour sécuriser l'espace administrateur, veuillez utiliser le formulaire email et mot de passe."
+        ]);
+        exit;
+    }
+
+    if ($user && in_array($user['statut'] ?? 'actif', ['suspendu', 'banni', 'desinscrit'], true)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => "Ce compte n'est plus actif. Veuillez contacter le support."]);
+        exit;
+    }
+
     if (!$user) {
-        $dummyPassword = bin2hex(random_bytes(6)) . '1A';
+        $dummyPassword = bin2hex(random_bytes(8)) . '1A!';
         $regResult = register_user($googleName, $googleEmail, $dummyPassword, [
-            'company' => 'Google Workspace',
+            'company' => '',
             'job_title' => 'Membre One Vision',
             'avatar' => './img/avatar-alexandre.jpg',
-            'subscription_status' => 'none'
+            'subscription_status' => 'none',
+            'cgu_moderation_accepted' => true
         ]);
         if ($regResult['success']) {
             $userId = (int)$regResult['user_id'];
@@ -72,6 +79,10 @@ if ((isset($_GET['action']) && $_GET['action'] === 'google_auth') || (isset($_PO
             $stmtUser = $db->prepare("SELECT * FROM users WHERE id = ?");
             $stmtUser->execute([$userId]);
             $user = $stmtUser->fetch();
+        } else {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => $regResult['error'] ?? "Impossible de créer le compte."]);
+            exit;
         }
     }
 
@@ -83,9 +94,9 @@ if ((isset($_GET['action']) && $_GET['action'] === 'google_auth') || (isset($_PO
         $_SESSION['user_name'] = $user['full_name'];
         $_SESSION['user_email'] = $user['email'];
         $_SESSION['user_role'] = $user['role'] ?? 'membre';
+        $_SESSION['last_activity_ts'] = time();
 
         set_flash('success', "👋 Connexion réussie ! Bienvenue.");
-        header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['success' => true, 'redirect' => 'questionnaire.php', 'user' => $user['full_name']]);
         exit;
     }
@@ -103,12 +114,32 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             echo json_encode(['success' => false, 'error' => $error]);
             exit;
         }
+    } elseif (!check_route_rate_limit('login_post', 20, 300)) {
+        $error = "Trop de requêtes de connexion. Veuillez patienter quelques minutes.";
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(429);
+            echo json_encode(['success' => false, 'error' => $error]);
+            exit;
+        }
     } else {
+        // Contrôle anti-bot obligatoire (honeypot + CAPTCHA arithmétique serveur)
+        $botError = '';
+        if (!$isAjax || isset($_POST['antibot_answer']) || trim((string)($_POST['website_hp'] ?? '')) !== '') {
+            $botCheck = verify_antibot_challenge('login', $_POST['antibot_answer'] ?? '', $_POST['website_hp'] ?? '');
+            if (!$botCheck['valid']) {
+                $botError = $botCheck['error'];
+            }
+        }
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
         $emailValue = htmlspecialchars($email);
 
-        $loginResult = login_user($email, $password);
+        if ($botError !== '') {
+            $loginResult = ['success' => false, 'error' => $botError];
+        } else {
+            $loginResult = login_user($email, $password);
+        }
 
         if ($loginResult['success']) {
             $user = $loginResult['user'];
@@ -117,9 +148,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             require_once __DIR__ . '/includes/onboarding.php';
 
             set_flash('success', 'Ravi de vous revoir parmi nous ! Vous êtes connecté.');
+            $requestedRedirect = (string)($_SESSION['redirect_after_login'] ?? '');
             unset($_SESSION['redirect_after_login']);
-            
-            // Redirection directe vers le questionnaire après connexion
+
+            // Si c'est un compte administrateur / modérateur, rediriger directement vers l'espace /admin
+            if (is_admin_user($user)) {
+                $targetUrl = (strpos($requestedRedirect, '/admin') !== false || strpos($requestedRedirect, 'admin/') === 0)
+                    ? $requestedRedirect
+                    : 'admin/index.php';
+                if ($isAjax) {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode(['success' => true, 'redirect' => $targetUrl]);
+                    exit;
+                }
+                header("Location: {$targetUrl}");
+                exit;
+            }
+
+            // Redirection directe vers le questionnaire après connexion pour les membres
             if ($isAjax) {
                 header('Content-Type: application/json; charset=utf-8');
                 echo json_encode(['success' => true, 'redirect' => 'questionnaire.php']);
@@ -189,6 +235,9 @@ require_once __DIR__ . '/includes/header.php';
 
     <form method="POST" action="login.php" id="loginForm">
       <?= csrf_field() ?>
+      <div style="position:absolute; left:-9999px; opacity:0; height:0; overflow:hidden;" aria-hidden="true">
+        <input type="text" name="website_hp" tabindex="-1" autocomplete="off">
+      </div>
 
       <div class="form-group">
         <label for="email" class="form-label">Adresse email</label>
@@ -197,8 +246,8 @@ require_once __DIR__ . '/includes/header.php';
           id="email" 
           name="email" 
           required 
-          value="<?= $emailValue ?: 'gatadesirekana@gmail.com' ?>" 
-          placeholder="gatadesirekana@gmail.com"
+          value="<?= $emailValue ?>" 
+          placeholder="vous@exemple.com"
           class="form-input"
           autocomplete="email"
         >
@@ -208,7 +257,7 @@ require_once __DIR__ . '/includes/header.php';
       <div class="form-group">
         <div style="display:flex; justify-content:space-between; align-items:baseline;">
           <label for="password" class="form-label">Mot de passe</label>
-          <a href="support.php" style="font-size:0.8rem; color:#475569; text-decoration:underline;">
+          <a href="forgot-password.php" style="font-size:0.8rem; color:#475569; text-decoration:underline;">
             Oublié ?
           </a>
         </div>
@@ -231,6 +280,21 @@ require_once __DIR__ . '/includes/header.php';
         </div>
       </div>
 
+      <?php $loginCaptchaQ = generate_antibot_challenge('login'); ?>
+      <div class="form-group">
+        <label for="antibot_answer" class="form-label">Vérification anti-bot : <?= htmlspecialchars($loginCaptchaQ) ?></label>
+        <input
+          type="text"
+          id="antibot_answer"
+          name="antibot_answer"
+          inputmode="numeric"
+          required
+          placeholder="Votre réponse"
+          class="form-input"
+          autocomplete="off"
+        >
+      </div>
+
       <button type="submit" class="btn btn-primary modal-submit-btn">
         Se connecter
       </button>
@@ -239,7 +303,7 @@ require_once __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<script src="./js/auth-utils.js?v=2"></script>
+<script src="./js/auth-utils.js?v=3"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   attachLiveEmailValidation('email', 'loginEmailFeedback');

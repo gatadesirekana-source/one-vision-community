@@ -7,27 +7,36 @@
 
 const crypto = require('crypto');
 
-// SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver plus tard
-const SASPAY_ENABLED = false;
-
-const SASPAY_API_KEY = process.env.SASPAY_API_KEY || 'sk_live_Ecoz4FOTUB21-kWstdXwE5UFuAyo07f4SeAMQPwVh8U';
-const SASPAY_BASE_URL = 'https://api.saspay.me/api/v1';
+const SASPAY_API_KEY = process.env.SASPAY_API_KEY || '';
+const SASPAY_BASE_URL = (process.env.SASPAY_BASE_URL || 'https://sandbox-api.saspay.me/api/v1').replace(/\/$/, '');
 
 module.exports = async function handler(req, res) {
-  // En-têtes CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  // CORS restreint strictement au domaine de la plateforme (jamais *)
+  const reqOrigin = req.headers.origin || '';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const configuredOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const sameOrigin = host ? `${proto}://${host}` : '';
+  const allowedList = [...configuredOrigins, ...(sameOrigin ? [sameOrigin] : [])];
+
+  if (reqOrigin && allowedList.includes(reqOrigin)) {
+    res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Requested-With');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  if (!SASPAY_ENABLED) {
-    return res.status(503).json({
+  if (!SASPAY_API_KEY) {
+    return res.status(500).json({
       success: false,
-      disabled: true,
-      error: 'Le paiement SasPay est temporairement désactivé.'
+      error: "Variable d'environnement SASPAY_API_KEY manquante côté serveur."
     });
   }
 
@@ -52,26 +61,12 @@ module.exports = async function handler(req, res) {
     const plan = (body.plan || 'membre').toLowerCase();
     const periodicite = (body.periodicite || 'mensuel').toLowerCase();
 
-    // Détermination stricte des tarifs One Vision Community
+    // Formule unique Membre (Mensuel 9,00 € ou Annuel 89,00 €)
     let amount = '9.00';
     let description = 'One Vision Community — Formule Membre (Mensuel)';
-
-    if (plan === 'animateur') {
-      if (periodicite === 'annuel') {
-        amount = '239.00';
-        description = 'One Vision Community — Formule Animateur & Expert (Annuel)';
-      } else {
-        amount = '24.00';
-        description = 'One Vision Community — Formule Animateur & Expert (Mensuel)';
-      }
-    } else {
-      if (periodicite === 'annuel') {
-        amount = '89.00';
-        description = 'One Vision Community — Formule Membre (Annuel)';
-      } else {
-        amount = '9.00';
-        description = 'One Vision Community — Formule Membre (Mensuel)';
-      }
+    if (periodicite === 'annuel') {
+      amount = '89.00';
+      description = 'One Vision Community — Formule Membre (Annuel)';
     }
 
     const host = req.headers['x-forwarded-host'] || req.headers.host || 'one-vision-community.vercel.app';

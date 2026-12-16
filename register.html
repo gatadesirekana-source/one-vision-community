@@ -68,8 +68,8 @@
             type="text" 
             id="regName" 
             class="form-input" 
-            placeholder="Gkd" 
-            value="Gkd" 
+            placeholder="Votre nom complet" 
+            value="" 
             required 
             autocomplete="name"
           >
@@ -81,8 +81,8 @@
             type="email" 
             id="regEmail" 
             class="form-input" 
-            placeholder="gatadesirekana@gmail.com" 
-            value="gatadesirekana@gmail.com" 
+            placeholder="vous@exemple.com" 
+            value="" 
             required 
             autocomplete="email"
           >
@@ -108,6 +108,15 @@
               </svg>
             </button>
           </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label style="display:flex; align-items:flex-start; gap:0.55rem; font-size:0.8rem; color:#475569; line-height:1.45; cursor:pointer;">
+            <input type="checkbox" id="accept_cgu_moderation" name="accept_cgu_moderation" value="1" required style="margin-top:0.2rem; accent-color:#2563eb; flex-shrink:0;">
+            <span>
+              J'accepte les <a href="conditions-generales.html" target="_blank" style="color:#2563eb; font-weight:700;">Conditions d'utilisation</a> et je suis informé(e) que les administrateurs et modérateurs peuvent consulter et modérer les échanges publics du groupe (les messages privés restent confidentiels).
+            </span>
+          </label>
         </div>
 
         <button type="submit" class="btn btn-primary modal-submit-btn">

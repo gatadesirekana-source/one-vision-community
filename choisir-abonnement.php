@@ -12,8 +12,10 @@
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/settings.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/flash.php';
+require_once __DIR__ . '/includes/permissions.php';
 require_once __DIR__ . '/includes/subscriptions.php';
 require_once __DIR__ . '/includes/payment_service.php';
 require_once __DIR__ . '/includes/onboarding.php';
@@ -28,6 +30,12 @@ $isMinor = false;
 $wantsToAnimate = false;
 
 if ($isLoggedIn) {
+    // Le paiement SasPay est strictement réservé aux membres : un admin accède directement à /admin
+    if (is_admin_user($currentUser)) {
+        header('Location: admin/index.php');
+        exit;
+    }
+
     $userId = (int)$currentUser['id'];
     $isMinor = is_user_minor($userId);
 
@@ -101,17 +109,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 }
 
-                $confirmation = PaymentService::confirmerPaiement($creation['reference']);
-
-                if (!$confirmation['success']) {
-                    $error = $confirmation['error'] ?? "Erreur lors de la validation du règlement.";
+                // En mode SasPay réel, ne jamais activer un abonnement sans redirection/vérification SasPay
+                if (($creation['mode'] ?? '') !== 'simulation') {
+                    $error = "La passerelle SasPay n'a pas renvoyé d'URL de paiement. Veuillez réessayer dans un instant.";
                 } else {
-                    $periodLabel = ($periodicite === 'annuel') ? 'annuel' : 'mensuel';
-                    set_flash('success', "Félicitations ! Votre abonnement {$targetPlan['nom']} ({$periodLabel}) est désormais actif. Bienvenue dans l'aventure One Vision !");
-
-                    // Redirection systématique vers le dashboard avec rôle et abonnement mis à jour
-                    header('Location: dashboard.php');
-                    exit;
+                    $confirmation = PaymentService::confirmerPaiement($creation['reference']);
+                    if (!$confirmation['success']) {
+                        $error = $confirmation['error'] ?? "Erreur lors de la validation du règlement.";
+                    } else {
+                        $periodLabel = ($periodicite === 'annuel') ? 'annuel' : 'mensuel';
+                        set_flash('success', "Félicitations ! Votre abonnement {$targetPlan['nom']} ({$periodLabel}) est désormais actif. Bienvenue dans l'aventure One Vision !");
+                        header('Location: dashboard.php');
+                        exit;
+                    }
                 }
             }
 
@@ -120,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = "Choisir mon abonnement — One Vision Community";
-$pageDescription = "Choisissez votre formule Membre ou Animateur pour accéder à la communauté d'entrepreneurs One Vision.";
+$pageDescription = "Choisissez votre formule Membre (mensuelle ou annuelle) pour accéder à la communauté d'entrepreneurs One Vision.";
 $hideHeaderNav = true; // Épuration du header : masquer Abonnements, Mon Espace et Déconnexion
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -223,11 +233,18 @@ require_once __DIR__ . '/includes/header.php';
             </p>
 
             <!-- Bloc Prix Dynamique Membre -->
+            <?php
+              $cur = strtoupper((string)($membrePlan['devise'] ?? get_app_setting('currency', 'EUR')));
+              $mCents = (int)($membrePlan['prix_mensuel_cents'] ?? decimal_to_minor_units($membrePlan['prix_mensuel'], $cur));
+              $aCents = (int)($membrePlan['prix_annuel_cents'] ?? decimal_to_minor_units($membrePlan['prix_annuel'], $cur));
+              $saveCents = max(0, ($mCents * 12) - $aCents);
+              $perMonthAnnCents = intdiv($aCents, 12);
+            ?>
             <div class="sub-plan-price-wrap" style="margin-bottom:1.15rem; padding-bottom:1.15rem; border-bottom:1px solid #f1f5f9;">
               <!-- Affichage Mensuel -->
               <div class="price-box-monthly" style="display:block;">
                 <span class="sub-plan-price-num" style="font-size:2.25rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">
-                  <?= number_format((float)$membrePlan['prix_mensuel'], 0) ?> €
+                  <?= htmlspecialchars(format_minor_amount($mCents, $cur, true)) ?>
                 </span>
                 <span class="sub-plan-price-unit" style="font-size:0.88rem; color:#64748b; font-weight:600;">/ mois</span>
                 <div class="sub-plan-price-note" style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem;">Sans engagement de durée</div>
@@ -236,16 +253,16 @@ require_once __DIR__ . '/includes/header.php';
               <div class="price-box-yearly" style="display:none;">
                 <div style="display:flex; align-items:baseline; gap:0.35rem;">
                   <span class="sub-plan-price-num" style="font-size:2.25rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">
-                    <?= number_format((float)$membrePlan['prix_annuel'], 0) ?> €
+                    <?= htmlspecialchars(format_minor_amount($aCents, $cur, true)) ?>
                   </span>
                   <span class="sub-plan-price-unit" style="font-size:0.88rem; color:#64748b; font-weight:600;">/ an</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.3rem; flex-wrap:wrap;">
                   <span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:0.74rem; padding:0.18rem 0.45rem; border-radius:6px;">
-                    Économie de <?= round(((float)$membrePlan['prix_mensuel'] * 12) - (float)$membrePlan['prix_annuel']) ?> € / an
+                    Économie de <?= htmlspecialchars(format_minor_amount($saveCents, $cur, true)) ?> / an
                   </span>
                   <span style="font-size:0.78rem; color:#475569; font-weight:600;">
-                    Soit ~<?= number_format((float)$membrePlan['prix_annuel'] / 12, 2, ',', ' ') ?> € / mois
+                    Soit ~<?= htmlspecialchars(format_minor_amount($perMonthAnnCents, $cur)) ?> / mois
                   </span>
                 </div>
               </div>

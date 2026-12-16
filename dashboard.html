@@ -15,12 +15,14 @@
   <link rel="stylesheet" href="./css/style.css?v=25">
   <script>
     (function() {
-      // Contrôle d'accès strict : aucun accès au dashboard si le paiement n'a pas été reçu
+      // Sécurité : toujours basculer vers le contrôle serveur PHP si disponible (aucun contournement ?demo= ou localStorage)
+      if (window.location.protocol !== 'file:') {
+        window.location.replace('dashboard.php');
+        return;
+      }
       var hasPaid = localStorage.getItem('ov_has_paid');
       var subStatus = localStorage.getItem('ov_subscription_status');
-      var isDemo = window.location.search.indexOf('demo=') !== -1;
-      var role = localStorage.getItem('ov_user_role');
-      if (!isDemo && role !== 'admin' && role !== 'proprietaire' && hasPaid !== 'true' && subStatus !== 'active') {
+      if (hasPaid !== 'true' && subStatus !== 'active') {
         window.location.replace('choisir-abonnement.html');
       }
     })();
@@ -2785,97 +2787,17 @@
     </div>
   </div>
 
-  <!-- BARRE FLOTTANTE DE TEST / DÉMONSTRATION DES ÉTATS D'ABONNEMENT -->
-  <div id="demoStateSwitcherBar" style="position:fixed; bottom:18px; right:18px; z-index:99999; background:rgba(15, 23, 42, 0.95); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.15); border-radius:50px; padding:6px 12px; display:flex; align-items:center; gap:8px; box-shadow:0 12px 32px rgba(0,0,0,0.35);">
-    <span style="color:#94a3b8; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; padding-left:4px; padding-right:2px;">
-      Mode Démo :
-    </span>
-    <button type="button" class="demo-switch-btn" id="btnDemoMembre" onclick="setDashboardPlanMode('membre')" style="background:#2563eb; color:#ffffff; border:none; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:all 0.2s ease;">
-      💼 Membre (9€)
-    </button>
-    <button type="button" class="demo-switch-btn" id="btnDemoExpired" onclick="setDashboardPlanMode('expired')" style="background:rgba(255,255,255,0.12); color:#ffffff; border:none; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:all 0.2s ease;">
-      ⏳ Expiré
-    </button>
-  </div>
-
-  <script src="./js/main.js?v=25"></script>
+  <script src="./js/main.js?v=26"></script>
   <script>
-    function setDashboardPlanMode(mode) {
-      const badge = document.getElementById('dashUserBadge');
-      const roleBadge = document.getElementById('dropdownRoleBadge');
-      const navAnimateur = document.getElementById('navItemEspaceAnimateur');
-      const menuAnimateur = document.getElementById('menuItemEspaceAnimateur');
-      const expiredBanner = document.getElementById('subExpiredBanner');
-
-      const bMembre = document.getElementById('btnDemoMembre');
-      const bExpired = document.getElementById('btnDemoExpired');
-      [bMembre, bExpired].forEach(b => {
-        if (b) {
-          b.style.background = 'rgba(255,255,255,0.12)';
-          b.style.color = '#ffffff';
-        }
-      });
-
-      if (mode === 'expired') {
-        localStorage.setItem('ov_has_paid', 'false');
-        localStorage.setItem('ov_subscription_status', 'expired');
-
-        if (badge) {
-          badge.textContent = '⚠️ Abonnement Expiré';
-          badge.style.background = '#fee2e2';
-          badge.style.color = '#991b1b';
-        }
-        if (roleBadge) {
-          roleBadge.textContent = '⏳ Non-abonné / Expiré';
-          roleBadge.style.background = '#fee2e2';
-          roleBadge.style.color = '#991b1b';
-        }
-        if (navAnimateur) navAnimateur.style.display = 'none';
-        if (menuAnimateur) menuAnimateur.style.display = 'none';
-        if (expiredBanner) expiredBanner.style.display = 'block';
-        if (bExpired) {
-          bExpired.style.background = '#dc2626';
-        }
-      } else {
-        localStorage.setItem('ov_has_paid', 'true');
-        localStorage.setItem('ov_subscription_status', 'active');
-        localStorage.setItem('ov_subscription_plan', 'membre');
-        localStorage.setItem('ov_is_creator', 'false');
-
-        if (badge) {
-          badge.textContent = '💼 Membre Actif • 9€/mois';
-          badge.style.background = '#f1f5f9';
-          badge.style.color = '#334155';
-        }
-        if (roleBadge) {
-          roleBadge.textContent = '💼 Membre One Vision';
-          roleBadge.style.background = '#f1f5f9';
-          roleBadge.style.color = '#334155';
-        }
-        if (navAnimateur) navAnimateur.style.display = 'none';
-        if (menuAnimateur) menuAnimateur.style.display = 'none';
-        if (expiredBanner) expiredBanner.style.display = 'none';
-        if (bMembre) {
-          bMembre.style.background = '#2563eb';
-        }
-      }
-    }
-
     document.addEventListener('DOMContentLoaded', () => {
-      const hasPaid = localStorage.getItem('ov_has_paid') === 'true';
-      const status = localStorage.getItem('ov_subscription_status');
-      const isDemo = window.location.search.indexOf('demo=') !== -1;
-      const role = localStorage.getItem('ov_user_role');
-
-      if (!isDemo && role !== 'admin' && role !== 'proprietaire' && !hasPaid && status !== 'active') {
-        window.location.replace('choisir-abonnement.html');
+      if (window.location.protocol !== 'file:') {
+        window.location.replace('dashboard.php');
         return;
       }
-
-      if (status === 'expired' || status === 'inactive') {
-        setDashboardPlanMode('expired');
-      } else {
-        setDashboardPlanMode('membre');
+      const hasPaid = localStorage.getItem('ov_has_paid') === 'true';
+      const status = localStorage.getItem('ov_subscription_status');
+      if (!hasPaid && status !== 'active') {
+        window.location.replace('choisir-abonnement.html');
       }
     });
   </script>

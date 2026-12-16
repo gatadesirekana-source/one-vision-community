@@ -151,6 +151,9 @@ function login_user(string $email, string $password): array {
     $ip = get_client_ip();
 
     if (!check_rate_limit($ip, 5, 900)) {
+        if (function_exists('log_security_event')) {
+            log_security_event('login_bruteforce_blocked', 'high', trim(strtolower($email)), null, '5 échecs atteints, blocage 15 min');
+        }
         return ['success' => false, 'error' => 'Trop de tentatives de connexion échouées. Par mesure de sécurité, veuillez patienter 15 minutes avant de réessayer.'];
     }
 
@@ -173,13 +176,19 @@ function login_user(string $email, string $password): array {
 
     if (!$user || !password_verify($password, $user['password'])) {
         record_failed_attempt($ip);
+        if (function_exists('log_security_event')) {
+            log_security_event('login_failed', 'warning', $email, $user ? (int)$user['id'] : null, 'Identifiants invalides');
+        }
         return ['success' => false, 'error' => 'Identifiants invalides. Vérifiez votre email et mot de passe.'];
     }
 
-    // Vérification du statut du compte (suspension)
-    if (($user['statut'] ?? 'actif') === 'suspendu') {
+    // Vérification du statut du compte (suspension/bannissement)
+    if (in_array(($user['statut'] ?? 'actif'), ['suspendu', 'banni', 'desinscrit'], true)) {
         record_failed_attempt($ip);
-        return ['success' => false, 'error' => "Votre compte a été suspendu par l'administration. Veuillez contacter le support."];
+        if (function_exists('log_security_event')) {
+            log_security_event('login_blocked_status', 'warning', $email, (int)$user['id'], 'Statut compte: ' . ($user['statut'] ?? ''));
+        }
+        return ['success' => false, 'error' => "Votre compte n'est plus actif ou a été suspendu par l'administration. Veuillez contacter le support."];
     }
 
     // Réinitialisation du compteur de tentatives en cas de succès
@@ -198,12 +207,36 @@ function login_user(string $email, string $password): array {
     if (!headers_sent()) {
         session_regenerate_id(true);
     }
+    if (in_array(($user['statut'] ?? 'actif'), ['suspendu', 'banni', 'desinscrit'], true)) {
+        return ['success' => false, 'error' => "Ce compte n'est plus actif ou a été suspendu par l'administration."];
+    }
+
     $_SESSION['user_id'] = $user['id'];
     $_SESSION['user_name'] = $user['full_name'];
     $_SESSION['user_email'] = $user['email'];
     $_SESSION['user_role'] = $user['role'];
+    $_SESSION['session_created_at'] = time();
+    $_SESSION['last_activity_ts'] = time();
+    $_SESSION['admin_2fa_verified'] = false;
+
+    try {
+        get_db()->prepare("UPDATE users SET last_activity_at = datetime('now') WHERE id = ?")->execute([(int)$user['id']]);
+    } catch (Exception $e) {}
 
     return ['success' => true, 'user' => $user];
+}
+
+/**
+ * Vérifie qu'un mot de passe administrateur respecte une politique forte.
+ */
+function validate_strong_password(string $password): array {
+    if (strlen($password) < 12) {
+        return ['valid' => false, 'error' => 'Le mot de passe doit contenir au moins 12 caractères.'];
+    }
+    if (!preg_match('/[A-Z]/', $password) || !preg_match('/[a-z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
+        return ['valid' => false, 'error' => 'Le mot de passe doit contenir au moins une majuscule, une minuscule, un chiffre et un caractère spécial.'];
+    }
+    return ['valid' => true, 'error' => ''];
 }
 
 function register_user(string $fullName, string $email, string $password, array $extra = []): array {
@@ -241,14 +274,35 @@ function register_user(string $fullName, string $email, string $password, array 
     $avatar = $extra['avatar'] ?? './img/avatar-maxime.jpg';
 
     $subscriptionStatus = $extra['subscription_status'] ?? 'pending';
-    $role = $extra['role'] ?? 'membre';
+    // Sécurité : l'inscription publique crée uniquement des comptes 'membre',
+    // sauf réinitialisation unique du compte propriétaire configuré (PROPRIETAIRE_EMAIL) lorsqu'aucun propriétaire n'existe en base.
+    $role = 'membre';
+    $ownerEmail = defined('PROPRIETAIRE_EMAIL') ? trim(strtolower((string)PROPRIETAIRE_EMAIL)) : '';
+    if ($ownerEmail !== '' && $email === $ownerEmail) {
+        $existingOwners = (int)$db->query("SELECT COUNT(*) FROM users WHERE role = 'proprietaire'")->fetchColumn();
+        if ($existingOwners === 0) {
+            $role = 'proprietaire';
+            $subscriptionStatus = 'active';
+        }
+    }
+    $cguAcceptedAt = !empty($extra['cgu_moderation_accepted']) ? gmdate('Y-m-d H:i:s') : null;
 
     $stmt = $db->prepare("
-        INSERT INTO users (full_name, email, password, phone, avatar, company, job_title, bio, skills, role, statut, subscription_status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'actif', ?)
+        INSERT INTO users (full_name, email, password, phone, avatar, company, job_title, bio, skills, role, statut, subscription_status, cgu_moderation_accepted_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'actif', ?, ?)
     ");
-    $stmt->execute([$fullName, $email, $passwordHash, $phone, $avatar, $company, $jobTitle, $bio, $skills, $role, $subscriptionStatus]);
+    $stmt->execute([$fullName, $email, $passwordHash, $phone, $avatar, $company, $jobTitle, $bio, $skills, $role, $subscriptionStatus, $cguAcceptedAt]);
     $newId = (int)$db->lastInsertId();
+
+    if ($role === 'proprietaire') {
+        try {
+            $permIds = $db->query("SELECT id FROM permissions")->fetchAll(PDO::FETCH_COLUMN);
+            $insPerm = $db->prepare("INSERT OR IGNORE INTO user_permissions (user_id, permission_id) VALUES (?, ?)");
+            foreach ($permIds as $pid) {
+                $insPerm->execute([$newId, (int)$pid]);
+            }
+        } catch (Exception $e) {}
+    }
 
     // Initialiser systématiquement le profil d'accueil onboarding
     require_once __DIR__ . '/onboarding.php';
@@ -261,9 +315,31 @@ function register_user(string $fullName, string $email, string $password, array 
     $_SESSION['user_id'] = $newId;
     $_SESSION['user_name'] = $fullName;
     $_SESSION['user_email'] = $email;
-    $_SESSION['user_role'] = 'membre';
+    $_SESSION['user_role'] = $role;
+    $_SESSION['session_created_at'] = time();
+    $_SESSION['last_activity_ts'] = time();
+    $_SESSION['admin_2fa_verified'] = false;
 
-    return ['success' => true, 'user_id' => $newId];
+    // Vérification d'email à l'inscription (le propriétaire est marqué vérifié)
+    if (function_exists('ensure_security_tables')) {
+        ensure_security_tables();
+        if ($role === 'proprietaire') {
+            try {
+                $db->prepare("UPDATE users SET email_verified_at = datetime('now') WHERE id = ?")->execute([$newId]);
+            } catch (Exception $e) {}
+        } elseif (function_exists('create_email_verification_token')) {
+            try {
+                $vToken = create_email_verification_token($newId);
+                $verifyUrl = rtrim(APP_URL, '/') . '/verify-email.php?token=' . urlencode($vToken);
+                $subject = "Confirmez votre adresse email — One Vision Community";
+                $body = "Bonjour {$fullName},\n\nBienvenue sur One Vision Community !\n"
+                      . "Veuillez confirmer votre adresse email en cliquant sur ce lien (valable 24 heures) :\n{$verifyUrl}\n";
+                @mail($email, $subject, $body, "From: One Vision Community <noreply@onevisioncommunity.fr>\r\nContent-Type: text/plain; charset=UTF-8\r\n");
+            } catch (Exception $e) {}
+        }
+    }
+
+    return ['success' => true, 'user_id' => $newId, 'role' => $role];
 }
 
 /**
@@ -320,6 +396,14 @@ function delete_user_account(int $userId): array {
         } catch (Exception $e) {}
         try {
             $db->prepare("DELETE FROM messages WHERE user_id = ?")->execute([$userId]);
+        } catch (Exception $e) {}
+        foreach (['user_notifications', 'community_resources', 'formations', 'password_resets', 'email_verifications'] as $extraTbl) {
+            try {
+                $db->prepare("DELETE FROM {$extraTbl} WHERE user_id = ?")->execute([$userId]);
+            } catch (Exception $e) {}
+        }
+        try {
+            $db->prepare("DELETE FROM message_reports WHERE reporter_user_id = ?")->execute([$userId]);
         } catch (Exception $e) {}
 
         // Supprimer l'utilisateur de la table users

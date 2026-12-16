@@ -151,7 +151,17 @@
         </section>
 
         <section class="legal-article">
-          <h3>Article 8 — Responsabilité</h3>
+          <h3>Article 8 — Modération des échanges communautaires et respect de la vie privée</h3>
+          <p>
+            Afin de garantir un cadre bienveillant, professionnel et sécurisé au sein de One Vision Community, les <strong>administrateurs et modérateurs habilités peuvent consulter et modérer les échanges publiés dans les espaces communautaires publics</strong> (salons de discussion thématiques, commentaires publics et ressources partagées). À ce titre, ils peuvent masquer, supprimer ou épingler des contenus et suspendre ou bannir tout compte ne respectant pas les règles de la communauté.
+          </p>
+          <p>
+            <strong>Respect strict de la confidentialité :</strong> seuls les espaces communautaires publics sont visibles par l'équipe de modération. <strong>Aucune messagerie privée entre membres n'est consultable ni lisible par les administrateurs ou modérateurs.</strong>
+          </p>
+        </section>
+
+        <section class="legal-article">
+          <h3>Article 9 — Responsabilité</h3>
           <p>
             One Vision Community fournit un environnement d’échange, d’ateliers et de mise en relation d’affaires. Les membres demeurent seuls responsables des décisions de gestion et des stratégies commerciales qu’ils choisissent de mettre en œuvre dans le cadre de leur entreprise.
           </p>

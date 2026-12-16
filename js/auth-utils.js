@@ -133,17 +133,8 @@ function showGoogleAccountPicker(options = {}) {
   const oldModal = document.getElementById('googleAccountPickerModal');
   if (oldModal) oldModal.remove();
 
-  // Liste des comptes Google détectés / prédéfinis
-  const accounts = [
-    {
-      name: 'Désiré Kana',
-      email: 'gatadesirekana@gmail.com'
-    },
-    {
-      name: 'Alexandre Martin',
-      email: 'alexandre.martin@gmail.com'
-    }
-  ];
+  // Aucun compte fictif pré-rempli (Site Vierge)
+  const accounts = [];
 
   const modalHtml = `
     <div class="google-account-modal-backdrop" id="googleAccountPickerModal">
@@ -169,6 +160,7 @@ function showGoogleAccountPicker(options = {}) {
           pour continuer vers <strong style="color:#202124;">One Vision Community</strong>
         </p>
 
+        ${accounts.length ? `
         <div id="googleAccountsList">
           ${accounts.map(acc => `
             <div class="google-account-item" onclick="selectGoogleAccount('${acc.email}', '${acc.name}', '${redirectTarget}', ${isRegister})">
@@ -199,14 +191,14 @@ function showGoogleAccountPicker(options = {}) {
               </div>
             </div>
           </div>
-        </div>
+        </div>` : ''}
 
-        <div id="customGoogleInputBox" style="display:none; margin-top:1rem; border-top:1px solid #e2e8f0; padding-top:1rem;">
+        <div id="customGoogleInputBox" style="display:block; margin-top:0.5rem;">
           <label style="display:block; font-size:0.85rem; font-weight:700; color:#202124; margin-bottom:0.35rem;">Votre adresse Google (Gmail / Workspace)</label>
           <input type="email" id="customGoogleEmail" class="form-input" placeholder="votre-nom@gmail.com" style="margin-bottom:0.5rem;">
           <div id="customGoogleEmailFeedback" class="email-feedback" style="margin-bottom:0.75rem;"></div>
           <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
-            <button type="button" onclick="cancelCustomGoogleInput()" class="btn btn-secondary" style="padding:0.5rem 1rem; font-size:0.86rem; border-radius:8px;">Annuler</button>
+            <button type="button" onclick="closeGoogleAccountPicker()" class="btn btn-secondary" style="padding:0.5rem 1rem; font-size:0.86rem; border-radius:8px;">Annuler</button>
             <button type="button" onclick="submitCustomGoogleAccount('${redirectTarget}', ${isRegister})" class="btn btn-primary" style="padding:0.5rem 1rem; font-size:0.86rem; background:#2563eb; border-radius:8px;">Continuer avec ce compte</button>
           </div>
         </div>
@@ -220,6 +212,11 @@ function showGoogleAccountPicker(options = {}) {
   `;
 
   document.body.insertAdjacentHTML('beforeend', modalHtml);
+  const inp = document.getElementById('customGoogleEmail');
+  if (inp) {
+    inp.focus();
+    attachLiveEmailValidation('customGoogleEmail', 'customGoogleEmailFeedback');
+  }
 }
 
 function closeGoogleAccountPicker() {
@@ -299,11 +296,32 @@ function selectGoogleAccount(email, name, redirectTarget, isRegister) {
   })
   .then(res => res.json())
   .then(data => {
-    closeGoogleAccountPicker();
-    window.location.href = (data && data.redirect) ? data.redirect : redirectTarget;
+    if (data && data.success) {
+      closeGoogleAccountPicker();
+      window.location.href = data.redirect || redirectTarget;
+      return;
+    }
+    const errMsg = (data && data.error) ? data.error : "Impossible de finaliser la connexion Google.";
+    if (modal) {
+      modal.innerHTML = `
+        <div style="text-align:center; padding:1.5rem 1rem;">
+          <div style="font-size:2rem; margin-bottom:0.75rem;">🔒</div>
+          <h4 style="font-size:1.1rem; font-weight:800; color:#991b1b; margin:0 0 0.5rem 0;">
+            Connexion par email et mot de passe requise
+          </h4>
+          <p style="color:#475569; font-size:0.88rem; margin:0 0 1.25rem 0; line-height:1.5;">
+            ${errMsg}
+          </p>
+          <button type="button" onclick="closeGoogleAccountPicker()" class="btn btn-primary" style="padding:0.55rem 1.25rem; border-radius:8px;">
+            Fermer et saisir mon mot de passe
+          </button>
+        </div>
+      `;
+    } else {
+      closeGoogleAccountPicker();
+    }
   })
   .catch(() => {
     closeGoogleAccountPicker();
-    window.location.href = redirectTarget;
   });
 }

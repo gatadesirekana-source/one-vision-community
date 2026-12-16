@@ -93,7 +93,7 @@ function initVslPlayer() {
     if (hasSource) {
       if (poster) poster.style.display = 'none';
       video.style.display = 'block';
-      video.play().catch(err => console.log('Autoplay prevented', err));
+      video.play().catch(() => {});
     } else {
       showToast('🎬 Emplacement VSL prêt — Ajoutez votre lien vidéo ou fichier MP4 !');
     }
@@ -2765,14 +2765,13 @@ function initCheckoutPage() {
           }
           if (cardInput) cardInput.focus();
         } else {
-          localStorage.setItem('ov_has_paid', 'true');
-          localStorage.setItem('ov_subscription_status', 'active');
-          window.location.href = `checkout-success.php?order=${encodeURIComponent((data && data.order_number) ? data.order_number : '')}`;
+          if (threeDSecureModal) threeDSecureModal.style.display = 'none';
+          if (submitBtn) submitBtn.disabled = false;
+          updateSubmitButtonLabel();
+          showError('cardError', cardInput, "Paiement non confirmé par le serveur. Aucune activation effectuée.");
         }
       })
-      .catch((err) => {
-        console.warn("Échec checkout.php pour Carte :", err);
-        localStorage.setItem('ov_has_paid', 'false');
+      .catch(() => {
         if (threeDSecureModal) threeDSecureModal.style.display = 'none';
         if (submitBtn) submitBtn.disabled = false;
         updateSubmitButtonLabel();
@@ -2843,18 +2842,18 @@ function initCheckoutPage() {
             globalErr.style.display = 'flex';
           }
         } else {
-          localStorage.setItem('ov_has_paid', 'true');
-          localStorage.setItem('ov_subscription_status', 'active');
-          const ord = (data && data.order_number) ? data.order_number : ('ORD-' + Date.now());
-          window.location.href = `checkout-success.php?order=${encodeURIComponent(ord)}`;
+          const globalErr = document.getElementById('checkoutGlobalError');
+          const globalErrText = document.getElementById('checkoutGlobalErrorText');
+          if (globalErr && globalErrText) {
+            globalErrText.textContent = "Paiement Mobile Money non confirmé par le serveur.";
+            globalErr.style.display = 'flex';
+          }
         }
       })
-      .catch((err) => {
-        console.warn("Échec checkout.php pour Mobile Money :", err);
+      .catch(() => {
         isMomoLoading = false;
         if (submitBtn) submitBtn.disabled = false;
         updateSubmitButtonLabel();
-        localStorage.setItem('ov_has_paid', 'false');
         const globalErr = document.getElementById('checkoutGlobalError');
         const globalErrText = document.getElementById('checkoutGlobalErrorText');
         if (globalErr && globalErrText) {
@@ -2865,8 +2864,7 @@ function initCheckoutPage() {
       return;
     }
 
-    const defaultOrderNum = 'ORD-' + new Date().getFullYear() + '-' + Math.floor(100 + Math.random() * 900);
-    window.location.href = `checkout-success.php?order=${encodeURIComponent(defaultOrderNum)}`;
+    window.location.href = 'choisir-abonnement.php';
   });
 
   // Initialisation au chargement
@@ -3611,8 +3609,7 @@ function initDashboard() {
           isCameraActive = true;
           showToast("🟢 Caméra active ! Vous apparaissez en direct dans le Mastermind.");
         })
-        .catch(err => {
-          console.warn("Accès caméra indisponible ou refusé, bascule en mode flux virtuel :", err);
+        .catch(() => {
           if (userCamVideo) userCamVideo.style.display = 'none';
           if (userCamFallback) userCamFallback.style.display = 'flex';
           isCameraActive = true;
@@ -4299,7 +4296,15 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
 
   let activeChannelKey = 'general';
 
-  const channelPostsData = {
+  const isLivePhpDashboard = Boolean(document.querySelector('meta[name="csrf-token"]') && isPhpEnvironment());
+  const channelPostsData = isLivePhpDashboard ? {
+    general: [],
+    entraide: [],
+    feedback: [],
+    partenariats: [],
+    coworking: [],
+    victoires: []
+  } : {
     general: [
       {
         id: "gen-1",
@@ -4517,7 +4522,7 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
             renderSalonPosts(channelKey, false);
           }
         })
-        .catch(err => console.log('Error fetching chat messages:', err));
+        .catch(() => {});
     }
 
     const posts = channelPostsData[channelKey] || [];
@@ -4973,7 +4978,7 @@ Document généré pour ${memberName} • One Vision Community © Tous droits r�
             channel: activeChannelKey,
             content: (quotedSalonPost ? `[En réponse à ${quotedSalonPost.author} : "${quotedSalonPost.excerpt}"] ` : '') + (text || "A partagé une image")
           })
-        }).catch(err => console.log('Chat backend sync:', err));
+        }).catch(() => {});
       }
 
       quotedSalonPost = null;
@@ -7318,8 +7323,7 @@ function initCreateLivePage() {
 
         displaySuccessScreen(newSession);
       })
-      .catch(err => {
-        console.error('Fetch error:', err);
+      .catch(() => {
         // Fallback en soumission standard
         form.submit();
       });

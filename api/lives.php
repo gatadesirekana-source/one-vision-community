@@ -18,6 +18,18 @@ if (!is_logged_in()) {
     exit;
 }
 
+require_once __DIR__ . '/../includes/subscriptions.php';
+$currentUser = current_user();
+$sub = $currentUser ? check_user_subscription((int)$currentUser['id']) : ['is_active' => false];
+if (empty($sub['is_active'])) {
+    http_response_code(403);
+    echo json_encode([
+        'success' => false,
+        'error'   => 'Un abonnement actif est requis pour accéder aux lives et replays.'
+    ]);
+    exit;
+}
+
 $db = get_db();
 $section = $_GET['section'] ?? null;
 

@@ -13,14 +13,28 @@ $db = get_db();
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    if (!is_logged_in()) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Authentification requise.']);
+        exit;
+    }
+    require_once __DIR__ . '/../includes/subscriptions.php';
+    $u = current_user();
+    $sub = $u ? check_user_subscription((int)$u['id']) : ['is_active' => false];
+    if (empty($sub['is_active'])) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Abonnement actif requis pour consulter les salons.']);
+        exit;
+    }
+
     $channel = $_GET['channel'] ?? 'general';
     $limit = min((int)($_GET['limit'] ?? 50), 100);
 
     $stmt = $db->prepare("
-        SELECT id, channel_id, user_id, user_name, user_role, user_avatar, content, created_at
+        SELECT id, channel_id, user_id, user_name, user_role, user_avatar, content, is_pinned, is_reported, created_at
         FROM messages
-        WHERE channel_id = ?
-        ORDER BY id ASC
+        WHERE channel_id = ? AND COALESCE(is_hidden, 0) = 0
+        ORDER BY is_pinned DESC, id DESC
         LIMIT ?
     ");
     $stmt->execute([$channel, $limit]);
@@ -56,6 +70,11 @@ if ($method === 'POST') {
         echo json_encode(['success' => false, 'error' => 'Vous devez être connecté pour publier un message.']);
         exit;
     }
+    if (!check_route_rate_limit('api_chat_post', 30, 60)) {
+        http_response_code(429);
+        echo json_encode(['success' => false, 'error' => 'Trop de messages envoyés. Ralentissez un instant.']);
+        exit;
+    }
 
     $currentUser = current_user();
 
@@ -79,6 +98,23 @@ if ($method === 'POST') {
     if (!$sub['is_active']) {
         http_response_code(403);
         echo json_encode(['success' => false, 'error' => "Votre abonnement est expiré ou inactif. Veuillez le renouveler pour participer aux salons."]);
+        exit;
+    }
+
+    $action = trim($inputData['action'] ?? 'post');
+
+    // Signalement d'un message de groupe par un membre
+    if ($action === 'report') {
+        $msgId = (int)($inputData['message_id'] ?? 0);
+        $reason = trim($inputData['reason'] ?? 'Contenu inapproprié');
+        if ($msgId <= 0) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'error' => 'Message introuvable.']);
+            exit;
+        }
+        $db->prepare("UPDATE messages SET is_reported = 1, report_reason = ? WHERE id = ?")->execute([$reason, $msgId]);
+        $db->prepare("INSERT INTO message_reports (message_id, reporter_user_id, reason, status) VALUES (?, ?, ?, 'open')")->execute([$msgId, (int)$currentUser['id'], $reason]);
+        echo json_encode(['success' => true, 'message' => 'Message signalé à la modération.']);
         exit;
     }
 

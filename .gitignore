@@ -12,6 +12,7 @@ npm-debug.log*
 *.sqlite3
 *.db
 database/*.sqlite
+database/backups/
 
 # Dependencies & Build
 node_modules/

@@ -5,19 +5,44 @@
 # 1. Empêcher le listing des répertoires
 Options -Indexes
 
-# 2. Bloquer l'accès direct aux fichiers sensibles, bases de données, configs et logs
-<FilesMatch "(^\.env|\.(sqlite|sqlite3|db|log|ini|lock|yml|yaml|md|git.*))$">
+# 2. Forcer HTTPS partout en production (hors localhost)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# 3. Bloquer l'accès direct aux fichiers sensibles, bases de données, configs, logs et scripts
+<FilesMatch "(^\.env|\.(sqlite|sqlite3|db|log|ini|lock|yml|yaml|md|py|sh|bak|sql|git.*))$">
     Require all denied
 </FilesMatch>
 
-# 3. Bloquer l'accès direct aux dossiers sensibles
-RedirectMatch 403 ^/database/.*$
-RedirectMatch 403 ^/scratch/.*$
+# 4. Bloquer l'accès direct aux dossiers internes
+RedirectMatch 403 ^/(database|includes|cron|tests|scratch)/.*$
 
-# 4. En-têtes de sécurité HTTP
+# 5. Pages d'erreurs personnalisées
+ErrorDocument 404 /404.php
+ErrorDocument 500 /500.php
+
+# 6. En-têtes de sécurité HTTP (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy)
 <IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
-    Header set X-XSS-Protection "1; mode=block"
-    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(self)"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" env=HTTPS
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://pay.saspay.me https://sandbox-pay.saspay.me https://api.saspay.me https://sandbox-api.saspay.me;"
+</IfModule>
+
+# 7. Cache navigateur pour les ressources statiques (images, CSS, JS)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/jpeg "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
 </IfModule>

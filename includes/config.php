@@ -61,14 +61,35 @@ if (file_exists(__DIR__ . '/config.local.php')) {
 
 define('APP_NAME', 'One Vision Community');
 define('APP_TAGLINE', "Une communauté d'entrepreneurs qui avancent, pas qui attendent");
+define('APP_PRICE_MONTHLY_CENTS', 900);
 define('APP_PRICE_MONTHLY', 9);
 define('APP_ENV', getenv('APP_ENV') ?: 'production');
-// SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer SASPAY_ENABLED à true pour réactiver plus tard
-define('SASPAY_ENABLED', false);
-define('PAIEMENT_MODE', SASPAY_ENABLED ? (getenv('PAIEMENT_MODE') ?: 'saspay') : 'simulation');
-define('SASPAY_API_KEY', getenv('SASPAY_API_KEY') ?: 'sk_live_Ecoz4FOTUB21-kWstdXwE5UFuAyo07f4SeAMQPwVh8U');
-define('SASPAY_WEBHOOK_SECRET', getenv('SASPAY_WEBHOOK_SECRET') ?: 'f54886cb396f31a266eca274a15191f82cf63ed6cffc4d80e27ddc0ae51ff9ea');
-define('SASPAY_BASE_URL', 'https://api.saspay.me/api/v1');
+
+// Configuration SasPay (strictement via variables d'environnement serveur — aucune clé codée en dur)
+define('SASPAY_ENABLED', true);
+define('PAIEMENT_MODE', strtolower(trim(getenv('PAIEMENT_MODE') ?: 'saspay')));
+define('SASPAY_API_KEY', trim(getenv('SASPAY_API_KEY') ?: ''));
+define('SASPAY_WEBHOOK_SECRET', trim(getenv('SASPAY_WEBHOOK_SECRET') ?: ''));
+define(
+    'SASPAY_ENV',
+    strtolower(trim(
+        getenv('SASPAY_ENV')
+        ?: (strpos(SASPAY_API_KEY, 'sk_live_') === 0 ? 'live' : 'sandbox')
+    ))
+);
+define(
+    'SASPAY_BASE_URL',
+    rtrim(
+        trim(getenv('SASPAY_BASE_URL') ?: (
+            SASPAY_ENV === 'sandbox'
+                ? 'https://sandbox-api.saspay.me/api/v1'
+                : 'https://api.saspay.me/api/v1'
+        )),
+        '/'
+    )
+);
+define('ADMIN_IDLE_TIMEOUT_SECONDS', max(300, (int)(getenv('ADMIN_IDLE_TIMEOUT_SECONDS') ?: 1800)));
+define('PROPRIETAIRE_EMAIL', trim(strtolower((string)(getenv('PROPRIETAIRE_EMAIL') ?: ''))));
 
 
 // 3. Détection et configuration de l'URL publique de base (APP_URL)
@@ -89,3 +110,8 @@ if (!empty($currentHost) && (strpos($currentHost, 'localhost') !== false || strp
 
 // Fuseau horaire
 date_default_timezone_set('Europe/Paris');
+
+// Durcissement global : erreurs production + en-têtes de sécurité HTTP + expiration session
+if (file_exists(__DIR__ . '/security.php')) {
+    require_once __DIR__ . '/security.php';
+}

@@ -9,17 +9,12 @@
 
 const crypto = require('crypto');
 
-// SASPAY TEMPORAIREMENT DÉSACTIVÉ — Passer à true pour réactiver plus tard
-const SASPAY_ENABLED = false;
-
-const SASPAY_WEBHOOK_SECRET = process.env.SASPAY_WEBHOOK_SECRET || 'f54886cb396f31a266eca274a15191f82cf63ed6cffc4d80e27ddc0ae51ff9ea';
+const SASPAY_WEBHOOK_SECRET = process.env.SASPAY_WEBHOOK_SECRET || '';
 
 module.exports = async function handler(req, res) {
-  if (!SASPAY_ENABLED) {
-    return res.status(503).json({
-      success: false,
-      disabled: true,
-      error: 'Le webhook SasPay est temporairement désactivé.'
+  if (!SASPAY_WEBHOOK_SECRET) {
+    return res.status(500).json({
+      error: "Variable d'environnement SASPAY_WEBHOOK_SECRET manquante côté serveur."
     });
   }
 
@@ -71,7 +66,6 @@ module.exports = async function handler(req, res) {
     }
 
     const payload = typeof req.body === 'object' ? req.body : JSON.parse(rawBody);
-    console.log('[SasPay Webhook] Événement validé avec succès:', payload.event || payload.type);
 
     return res.status(200).json({
       status: 'success',
